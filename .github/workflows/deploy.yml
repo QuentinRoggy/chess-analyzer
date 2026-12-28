@@ -12,11 +12,30 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm test
+      - name: Configuration nginx valide
+        run: |
+          sudo apt-get install -y -qq nginx-light >/dev/null
+          sudo cp nginx/debrief.conf /etc/nginx/conf.d/ && sudo nginx -t
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Joindre les captures et le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-et-rapport
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
   deploy:
     needs: test
     # Lancement automatique sur chaque push/merge main, ou manuel depuis GitHub.

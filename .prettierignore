@@ -1,0 +1,6 @@
+public/vendor/
+public/js/pieces.js
+LICENSE
+package-lock.json
+test-results/
+playwright-report/

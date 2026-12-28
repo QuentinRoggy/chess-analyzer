@@ -1,0 +1,31 @@
+# Décisions
+
+Pourquoi le projet est fait ainsi. Ajouter une entrée quand un choix engage la suite ; ne pas réécrire les anciennes.
+
+## 1. L'analyse tourne chez le visiteur
+
+Stockfish est exécuté dans des Web Workers. Le serveur n'envoie que des fichiers : son coût ne dépend pas du nombre d'analyses. En contrepartie, la vitesse dépend de l'appareil, et on utilise la version légère du moteur (1,8 Mo).
+
+## 2. Un relais nginx vers chess.com, sans backend
+
+chess.com refuse les appels faits par une page web et demande aux programmes de s'identifier. nginx relaie donc deux adresses, avec cache de 5 minutes et limite par visiteur. Un backend ne se justifiera que pour des comptes ou des données partagées.
+
+## 3. Ni framework ni build
+
+Deux pages et des modules natifs suffisent. On le reverra si l'état partagé entre écrans devient difficile à suivre.
+
+## 4. Classement des coups
+
+`judge.js` compare les chances de gain avant et après le coup (formule publique de Lichess). Une seconde courbe, plus douce, distingue encore les coups quand la partie est déjà décidée. Un coup brillant est un vrai sacrifice, bon et nouveau ; « très bon » est le seul coup qui tient la position.
+
+## 5. Niveau estimé
+
+chess.com ne publie pas sa formule. La nôtre part de la perte moyenne par coup et la rapproche du classement connu quand il y a peu de coups. Elle n'est pas calibrée sur des données : elle est présentée comme indicative.
+
+## 6. L'entraînement est une page à part
+
+`/entrainement/` partage les modules, pas l'écran, pour ne pas surcharger l'analyse. L'adversaire par défaut rejoue les coups vus dans les parties du joueur : être perdu vient des coups inattendus, pas des meilleurs.
+
+## 7. Tests de navigateur avec le vrai moteur
+
+Les tests utilisent Stockfish et un faux chess.com. Les évaluations varient un peu d'une machine à l'autre : on vérifie des faits stables (une dame perdue, un mat en 1), jamais un score exact.

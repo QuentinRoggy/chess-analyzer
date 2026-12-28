@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromPgn, parseMoves, splitPgn } from '../public/js/pgn.js';
-import { estimateRating, isSacrifice, judge } from '../public/js/judge.js';
-import { Chess } from '../public/vendor/chess-1.4.0.js';
+import { fromPgn, parseMoves, splitPgn } from '../../public/js/pgn.js';
+import { estimateRating, isSacrifice, judge } from '../../public/js/judge.js';
+import { Chess } from '../../public/vendor/chess-1.4.0.js';
 
 const sans = pgn =>
   parseMoves(pgn)

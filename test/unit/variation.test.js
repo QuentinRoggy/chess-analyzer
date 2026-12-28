@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extend, gameOver, newLine } from '../public/js/variation.js';
+import { extend, gameOver, newLine } from '../../public/js/variation.js';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const sans = l => l.moves.map(m => m.san).join(' ');

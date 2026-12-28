@@ -1,0 +1,19 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu
+labels: [bug, spec-a-valider]
+body:
+  - type: textarea
+    id: etapes
+    attributes: { label: Étapes, value: "1. \n2. \n" }
+    validations: { required: true }
+  - type: textarea
+    id: attendu
+    attributes: { label: 'Attendu, et constaté' }
+    validations: { required: true }
+  - type: input
+    id: appareil
+    attributes: { label: Appareil et navigateur }
+  - type: textarea
+    id: pgn
+    attributes:
+      { label: PGN de la partie, description: "Si le problème dépend d'une partie. Retire les pseudos si besoin." }

@@ -1,0 +1,34 @@
+name: Fonctionnalité
+description: Une spécification assez précise pour être confiée à un agent
+labels: [spec-a-valider]
+body:
+  - type: textarea
+    id: probleme
+    attributes: { label: Problème, description: 'Qui est gêné, quand, et pourquoi. Pas encore de solution.' }
+    validations: { required: true }
+  - type: textarea
+    id: comportement
+    attributes:
+      {
+        label: Comportement attendu,
+        description: 'Ce que voit et fait le joueur, étape par étape. Donner les textes exacts, les seuils et les cas limites.',
+      }
+    validations: { required: true }
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Chacun se vérifie par oui ou non.
+      value: "- [ ] Étant donné …, quand …, alors …\n"
+    validations: { required: true }
+  - type: textarea
+    id: hors-perimetre
+    attributes: { label: Hors périmètre, description: Ce qu'il ne faut pas faire dans cette issue. }
+    validations: { required: true }
+  - type: textarea
+    id: technique
+    attributes: { label: Repères techniques, description: 'Fichiers concernés, données, contraintes, risques.' }
+  - type: textarea
+    id: verification
+    attributes: { label: Vérification, description: 'Tests à écrire, et ce qui doit être vérifié à la main.' }
+    validations: { required: true }

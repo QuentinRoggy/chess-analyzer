@@ -5,8 +5,23 @@
   "type": "module",
   "license": "GPL-3.0-only",
   "description": "Patzer : analyse tes parties chess.com avec Stockfish, dans le navigateur.",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test",
-    "dev": "node dev-server.mjs"
+    "dev": "node dev-server.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "e2e": "playwright test",
+    "check": "npm run format:check && npm run lint && npm test && npm run e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
   }
 }

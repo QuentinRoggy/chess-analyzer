@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, remark } from '../public/js/humour.js';
+import { grade, remark } from '../../public/js/humour.js';
 
 test('la remarque est stable, et colle à la situation', () => {
   const r = { kind: 'blun', mine: true, ply: 16 };

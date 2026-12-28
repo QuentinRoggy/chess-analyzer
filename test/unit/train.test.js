@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { key, pickWeighted, readRepertoire } from '../public/js/repertoire.js';
-import { materialSwing, replay, whyBad } from '../public/js/explain.js';
-import { parseMoves } from '../public/js/pgn.js';
+import { key, pickWeighted, readRepertoire } from '../../public/js/repertoire.js';
+import { materialSwing, replay, whyBad } from '../../public/js/explain.js';
+import { parseMoves } from '../../public/js/pgn.js';
 
 const game = (white, black, result, pgn) => ({ white: { name: white }, black: { name: black }, result, pgn });
 const naming = fens => ({ name: fens.length > 2 ? 'Française' : '' });
