@@ -78,7 +78,11 @@ export function drawEval() {
   const { move: m, eval: e, best, mark } = position(),
     svg = $('arrow');
   svg.innerHTML = '';
-  if (best) {
+  if (best?.length === 2) {
+    // Une case seule : on entoure la pièce à jouer, sans donner le coup.
+    const [x, y] = xy(best);
+    svg.innerHTML = `<circle cx="${x + 0.5}" cy="${y + 0.5}" r=".43" fill="none" stroke="#fff" stroke-width=".16"/><circle cx="${x + 0.5}" cy="${y + 0.5}" r=".43" fill="none" stroke="#1f3bd6" stroke-width=".1"/>`;
+  } else if (best) {
     const [ax, ay] = xy(best.slice(0, 2)),
       [bx, by] = xy(best.slice(2, 4)),
       dx = bx - ax,
@@ -93,7 +97,8 @@ export function drawEval() {
     svg.innerHTML = `<g fill="#1f3bd6" stroke="#fff" stroke-width=".05" opacity=".9"><path d="M${ax + 0.5 - uy * 0.09 + ux * 0.2} ${ay + 0.5 + ux * 0.09 + uy * 0.2}L${hx - uy * 0.09} ${hy + ux * 0.09}L${hx - uy * 0.27} ${hy + ux * 0.27}L${tx} ${ty}L${hx + uy * 0.27} ${hy - ux * 0.27}L${hx + uy * 0.09} ${hy - ux * 0.09}L${ax + 0.5 + uy * 0.09 + ux * 0.2} ${ay + 0.5 - ux * 0.09 + uy * 0.2}Z"/></g>`;
   }
   const bd = $('badge');
-  const badge = isFaultKind(mark?.k) || ['brill', 'top'].includes(mark?.k);
+  const badge =
+    isFaultKind(mark?.k) || ['brill', 'top'].includes(mark?.k) || (S.vari?.allBadges && !!KIND[mark?.k]?.[4]);
   bd.hidden = !badge;
   if (badge) {
     const [x, y] = xy(m.to);
