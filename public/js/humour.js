@@ -37,9 +37,9 @@ export function remark({ kind, mine, ply, queenLost, mateMissed, mates }) {
 // Du plus propre au plus patzer : plus on gaffe, plus le grade est prestigieux.
 const GRADES = [
   [95, 'Imposteur', 'Trop propre. On va vérifier tes papiers.'],
-  [88, 'Patzer en rémission', 'Encore un effort, et on te retire ta carte.'],
-  [78, 'Patzer du dimanche', 'Des étincelles, et quelques courts-circuits.'],
-  [65, 'Patzer confirmé', 'Du métier, de la constance, des pièces en prise.'],
+  [88, 'Patzer en rémission', 'Rechute possible à tout moment.'],
+  [78, 'Patzer du dimanche', 'Du talent, par intermittence.'],
+  [65, 'Patzer confirmé', 'De la constance dans la gaffe.'],
   [0, 'Grand maître patzer', 'Le plus haut grade de la maison.'],
 ];
 /** Grade du joueur : [titre, commentaire]. Une gaffe ou une occasion manquée empêche d'être un imposteur. */
