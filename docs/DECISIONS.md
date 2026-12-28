@@ -37,3 +37,7 @@ Les fautes reviennent après 1, 3, 7, 16 et 35 jours. Ce sont des valeurs usuell
 ## 9. Point faible d'une ouverture
 
 C'est un constat sur les résultats, pas un avis du moteur : la position, juste après un coup adverse, où le joueur perd le plus de points par rapport au reste de l'ouverture. Il faut au moins 4 parties, un score de 40 % au plus et 15 points d'écart. Ces seuils sont choisis, pas mesurés : quelques parties peuvent relever du hasard, c'est pourquoi le nombre de parties est toujours affiché. Les parties sans résultat ne comptent pas.
+
+## 10. Temps passé sur les fautes
+
+Le temps d'un coup vient des horloges du PGN, relues à chaque ouverture : rien de plus n'est enregistré, et les analyses déjà faites en profitent. La phrase du résumé demande au moins 3 fautes, dont 60 % jouées en moins de 5 secondes. Ces seuils sont choisis, pas mesurés. Une faute dont le temps est inconnu reste comptée dans le total, mais jamais comme rapide.
