@@ -59,3 +59,16 @@ test('variante : essayer un autre coup, puis revenir à la partie', async ({ pag
   await expect(page.locator('#say h2')).toContainText('Cf6');
   expect(await pieces(page)).toBe(before);
 });
+
+test('une panne passagère de chess.com passe inaperçue, une panne durable est signalée', async ({ page }) => {
+  let failures = 1;
+  await page.route('**/api/**', route =>
+    failures-- > 0 ? route.fulfill({ status: 502, body: '' }) : route.fallback(),
+  );
+  await open(page);
+  await expect(page.locator('#pickText')).toContainText('Etourdi');
+  await expect(page.locator('#note')).toBeHidden();
+  failures = Infinity;
+  await page.locator('#load').evaluate(b => b.click()); // caché dans le menu sur téléphone
+  await expect(page.locator('#note')).toContainText('erreur 502');
+});

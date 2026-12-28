@@ -31,6 +31,7 @@ const R = {
   run: 0,
 };
 const item = () => R.list[R.at];
+const book = loadBook(); // utile seulement au premier coup : la page s'affiche sans l'attendre
 let base = 0; // nombre de coups avant la position à retrouver
 
 function begin() {
@@ -81,6 +82,7 @@ async function play(choice, dragged) {
   R.state = 'judge';
   show(dragged ? undefined : { move: m });
   try {
+    await book;
     await assess(v, base);
     await assess(v, i);
   } catch {
@@ -149,7 +151,9 @@ show.light = () => {
     drawEval();
   }
   $('gauge').hidden = true; // elle donnerait la réponse
-  $('board').closest('.board-col').hidden = end && !v;
+  const empty = end && !v; // aucune position : le message occupe seul la page
+  document.querySelector('.board-col').hidden = empty;
+  document.body.classList.toggle('alone', empty);
   $('forget').parentElement.hidden = $('flip').hidden = end;
   $('forget').disabled = R.state === 'judge';
   $('progress').textContent = end || !R.list.length ? '' : `Position ${R.at + 1} sur ${R.list.length}`;
@@ -186,6 +190,13 @@ function panel() {
     out.push(el('h2', '', R.seen ? `${R.good} sur ${R.seen}` : "Rien à revoir aujourd'hui"));
     if (game && R.seen) p('Ces positions reviendront demain, pour vérifier que tu les as retenues.');
     else p(when() || 'Analyse une partie : tes fautes viendront ici.');
+    if (!v) {
+      const acts = el('p', 'acts'),
+        link = el('a', 'main', 'Analyser une partie');
+      link.href = '../';
+      acts.append(link);
+      out.push(acts);
+    }
   } else if (R.state === 'stuck') {
     out.push(el('h2', 'bad', 'Le moteur ne répond pas'));
     p('Recharge la page, ou essaie un navigateur à jour.');
@@ -242,4 +253,4 @@ $('forget').onclick = drop;
 initInput({ movesFrom, play });
 document.body.classList.toggle('serious', !S.fun);
 showCount();
-loadBook().then(begin);
+begin();

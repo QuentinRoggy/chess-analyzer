@@ -5,7 +5,7 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    page.on('console', m => m.type() === 'error' && !/status of 404/.test(m.text()) && errors.push(m.text()));
+    page.on('console', m => m.type() === 'error' && !/status of (404|502)/.test(m.text()) && errors.push(m.text()));
     await use(page);
     expect(errors, 'erreurs dans la console').toEqual([]);
   },

@@ -1117,6 +1117,28 @@ textarea {
   display: none;
 }
 
+/* Rien à revoir : une seule colonne, à la hauteur du texte */
+.alone main {
+  grid-template-columns: minmax(0, 600px);
+}
+.alone .sheet {
+  height: auto;
+  min-height: 0;
+}
+.alone #say {
+  min-height: 0;
+  padding-bottom: 8px;
+}
+#say .acts a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* Entraînement */
 .sheet h3 {
   margin: 0 0 6px;

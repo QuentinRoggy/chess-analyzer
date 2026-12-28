@@ -2,8 +2,15 @@
 const SPEED = { bullet: 'bullet', blitz: 'blitz', rapid: 'rapide', daily: 'différé' };
 const base = user => `/api/player/${encodeURIComponent(user.toLowerCase())}/games/`;
 
+const TRANSIENT = [502, 503, 504];
 async function getJson(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const get = () => fetch(url, { signal: AbortSignal.timeout(20000) });
+  let r = await get();
+  if (TRANSIENT.includes(r.status)) {
+    // Panne souvent passagère : un seul nouvel essai, après une seconde.
+    await new Promise(ok => setTimeout(ok, 1000));
+    r = await get();
+  }
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
   return r.json();
 }
