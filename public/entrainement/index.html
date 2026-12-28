@@ -20,7 +20,7 @@
       <h1>Patzer<span class="pen" aria-hidden="true">?!</span></h1>
       <nav class="modes" aria-label="Rubriques">
         <a href="../">Mes parties</a>
-        <a href="./" aria-current="page">Entraînement</a>
+        <a id="toTrain" href="./" aria-current="page">Entraînement</a>
       </nav>
     </header>
 
@@ -59,6 +59,10 @@
       </section>
 
       <section class="sheet" aria-label="Entraînement">
+        <p id="review" class="review" hidden>
+          <b></b>
+          <a href="../revision/">Commencer la révision</a>
+        </p>
         <div id="say" aria-live="polite"></div>
         <div id="setup">
           <fieldset class="seg">

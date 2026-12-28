@@ -18,14 +18,15 @@ npm run check                     # format, lint, tests unitaires, tests de navi
 
 ## Où se trouve quoi
 
-| Zone                                       | Fichiers                                                                         |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| Page « Mes parties »                       | `public/index.html`, `public/js/app.js`, `explore.js` (variantes)                |
-| Page « Entraînement »                      | `public/entrainement/index.html`, `public/js/train.js`                           |
-| Logique sans DOM, testée dans `test/unit/` | `pgn.js`, `judge.js`, `explain.js`, `humour.js`, `repertoire.js`, `variation.js` |
-| Affichage partagé                          | `board.js`, `input.js`, `view.js`, `state.js`                                    |
-| Extérieur                                  | `chesscom.js` (parties), `engine.js` (Stockfish), `book.js` (ouvertures)         |
-| Serveur                                    | `nginx/debrief.conf` ; `dev-server.mjs` l'imite en local                         |
+| Zone                                       | Fichiers                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Page « Mes parties »                       | `public/index.html`, `public/js/app.js`, `explore.js` (variantes)                                            |
+| Page « Entraînement »                      | `public/entrainement/index.html`, `public/js/train.js`                                                       |
+| Page « Révision »                          | `public/revision/index.html`, `public/js/review.js`, `agenda.js` (enregistrement, nombre du menu)            |
+| Logique sans DOM, testée dans `test/unit/` | `pgn.js`, `judge.js`, `explain.js`, `humour.js`, `repertoire.js`, `variation.js`, `revision.js` (calendrier) |
+| Affichage partagé                          | `board.js`, `input.js`, `view.js`, `state.js`                                                                |
+| Extérieur                                  | `chesscom.js` (parties), `engine.js` (Stockfish), `book.js` (ouvertures)                                     |
+| Serveur                                    | `nginx/debrief.conf` ; `dev-server.mjs` l'imite en local                                                     |
 
 Toute règle de calcul va dans un module sans DOM, avec ses tests unitaires. `app.js` et `train.js` ne font qu'assembler.
 

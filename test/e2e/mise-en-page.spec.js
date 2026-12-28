@@ -7,11 +7,23 @@ const SIZES = [
   [844, 390],
   [1360, 860],
 ];
-for (const path of ['/', '/entrainement/'])
+for (const path of ['/', '/entrainement/', '/revision/'])
   for (const [width, height] of SIZES)
     test(`${path} tient en ${width} × ${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await open(page, path);
+      // Une position à revoir : la page de révision a besoin d'un échiquier à montrer.
+      const item = {
+        id: 'p',
+        ucis: 'e2e4 e7e5',
+        played: 'a2a3',
+        kind: 'err',
+        games: [],
+        added: '2026-01-01',
+        step: 0,
+        due: '2026-01-01',
+        done: false,
+      };
+      await open(page, path, { revisions: { v: 1, items: [item] } });
       await expect(page.locator('#pieces svg')).toHaveCount(32);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),

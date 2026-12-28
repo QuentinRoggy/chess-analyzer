@@ -1049,6 +1049,74 @@ textarea {
   color: var(--blue);
 }
 
+/* Le survol général des boutons rendait celui-ci illisible. */
+.nav .wide:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--blue));
+}
+.sheet > .foot {
+  margin-top: auto;
+}
+
+/* Révision */
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 11px;
+  background: var(--red);
+  color: var(--paper);
+  font-size: 14px;
+  line-height: 1;
+}
+.modes a {
+  grid-auto-flow: column;
+}
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 10px 10px 14px;
+  border-radius: 6px;
+  background: #f3dc6b;
+  color: #17204d;
+}
+.review a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #17204d;
+  color: #fffdf3;
+  font-weight: 700;
+  text-decoration: none;
+}
+#say .replay {
+  float: right;
+  min-height: 40px;
+  margin: 0 0 6px 10px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  text-decoration: none;
+}
+#progress {
+  margin: 0;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+#progress:empty {
+  display: none;
+}
+
 /* Entraînement */
 .sheet h3 {
   margin: 0 0 6px;
