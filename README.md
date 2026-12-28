@@ -91,14 +91,7 @@ Configuration du VPS de production : compte SSH dédié `deploy-patzer`, clé li
 
 À la main (en secours) : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`.
 
-La configuration nginx ne suit pas le déploiement. Si ton `debrief.conf` date d'avant l'installation sur téléphone, autorise le manifeste :
-
-```
-F=$(sudo readlink -f /etc/nginx/conf.d/debrief.conf)
-sudo cp "$F" ~/debrief.conf.avant
-sudo grep -q "manifest-src" "$F" || sudo sed -i "s/connect-src 'self';/connect-src 'self'; manifest-src 'self';/" "$F"
-sudo nginx -t && sudo systemctl reload nginx
-```
+La configuration nginx ne suit pas le déploiement. Si la tienne date d'avant l'installation sur téléphone, autorise le manifeste. Trouve d'abord le fichier du site (`sudo grep -rl "server_name patzer.fr" /etc/nginx`, avec ton domaine) : son nom et son dossier dépendent de ton installation. Sauvegarde-le hors de `/etc/nginx`, puis, dans la ligne `Content-Security-Policy`, remplace `connect-src 'self';` par `connect-src 'self'; manifest-src 'self';`. Termine par `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## Limites
 
