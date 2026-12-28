@@ -36,6 +36,7 @@ interface + Stockfish  ──────►  fichiers de public/
 | `public/js/input.js`                                     | Déplacement des pièces                                           |
 | `public/js/engine.js`                                    | Pilotage de Stockfish                                            |
 | `public/js/pgn.js`                                       | Lecture des PGN, notation française ou anglaise                  |
+| `public/js/clock.js`                                     | Temps passé sur chaque coup, lu dans les horloges du PGN         |
 | `public/js/chesscom.js`                                  | Récupération des parties                                         |
 | `nginx/debrief.conf`                                     | Site, relais, cache et sécurité                                  |
 

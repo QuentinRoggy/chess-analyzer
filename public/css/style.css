@@ -1426,13 +1426,15 @@ h1 .pen {
 @media (min-width: 861px) and (min-height: 501px) {
   #tally th,
   #tally td {
-    height: 26px;
+    height: 24px;
+    line-height: 1.3;
   }
   #tally .big td {
-    height: 34px;
+    height: 29px;
+    font-size: 19px;
   }
   #tally button {
-    min-height: 25px;
+    min-height: 23px;
     font-size: 16px;
   }
   #curve {
