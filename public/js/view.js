@@ -13,10 +13,11 @@ export const isFault = i => isFaultKind(S.marks[i]?.k);
 export const whiteCp = i => centipawns(S.evals[i], S.game.moves[i - 1]?.color);
 const FR = { K: 'R', Q: 'D', R: 'T', B: 'F', N: 'C' };
 export const san = s => (S.fr ? s.replace(/[KQRBN]/g, c => FR[c]) : s);
-export const num = i => {
-  const f = S.game.fens[i - 1].split(' ');
+export const moveNo = fen => {
+  const f = fen.split(' ');
   return f[5] + (f[1] === 'w' ? '.' : '…');
 };
+export const num = i => moveNo(S.game.fens[i - 1]);
 export function line(i, max = 5) {
   const c = new Chess(S.game.fens[i]),
     out = [];
@@ -39,10 +40,24 @@ export function lineText(i, ms) {
     })
     .join(' ');
 }
-export function evalText(i) {
-  const e = S.evals[i];
+export const evalText = i => evalOf(S.evals[i]);
+export function evalOf(e) {
   if (!e) return '';
   if (e.over) return e.over === 'mate' ? 'Mat' : 'Nulle';
   if (e.mate != null) return `Mat en ${Math.abs(e.mate)} pour les ${e.mate > 0 ? 'Blancs' : 'Noirs'}`;
   return (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1).replace('.', ',');
+}
+
+/** Ce que l'échiquier doit montrer : la partie, ou la variante en cours. */
+export function position() {
+  const g = S.game,
+    v = S.vari,
+    i = S.ply;
+  if (v) {
+    const move = v.moves[v.at - 1] ?? v.last;
+    const e = v.evals[v.at];
+    return { fen: v.fens[v.at], move, eval: e, best: e?.pv?.[0], mark: v.at ? v.marks[v.at] : null };
+  }
+  const best = isFault(i) ? S.evals[i - 1]?.pv?.[0] : null;
+  return { fen: g.fens[i], move: g.moves[i - 1], eval: S.evals[i], best, mark: S.marks[i] };
 }
