@@ -40,6 +40,7 @@ export const S = {
   flip: false,
   evals: [],
   marks: [],
+  book: { plies: 0, name: '' },
   run: 0,
   busy: false,
 };

@@ -1,6 +1,6 @@
 # Débrief
 
-Analyse tes parties chess.com avec Stockfish, directement dans le navigateur : précision, fautes entourées en rouge, meilleur coup, mats manqués.
+Analyse tes parties chess.com avec Stockfish, directement dans le navigateur : précision, niveau estimé, bilan des coups (brillants, théorie, erreurs, occasions manquées, gaffes…) et meilleur coup à chaque faute.
 
 Site indépendant, non affilié à chess.com.
 
@@ -22,6 +22,7 @@ interface + Stockfish  ──────►  fichiers de public/
 | `public/js/board.js` | Échiquier, flèche, jauge |
 | `public/js/view.js` | Notation et textes communs |
 | `public/js/judge.js` | Classement des coups et précision |
+| `public/js/book.js` | Ouvertures connues |
 | `public/js/engine.js` | Pilotage de Stockfish |
 | `public/js/pgn.js` | Lecture des PGN, notation française ou anglaise |
 | `public/js/chesscom.js` | Récupération des parties |
@@ -86,6 +87,11 @@ Automatiquement, à chaque push sur `main` :
 - Les parties contre des bots s'importent en PGN : l'API de chess.com ne semble pas les fournir.
 - Une partie terminée à l'instant peut mettre plusieurs minutes à apparaître.
 - La précision diffère de celle de chess.com, dont la formule n'est pas publique.
+- Le niveau estimé et les catégories suivent nos propres règles (voir `judge.js`), inspirées de celles que chess.com décrit : ils peuvent donner un résultat différent.
+
+## Mettre à jour les ouvertures
+
+`node tools/build-openings.mjs a.tsv b.tsv c.tsv d.tsv e.tsv`, avec les fichiers de https://github.com/lichess-org/chess-openings.
 
 ## Licence
 
