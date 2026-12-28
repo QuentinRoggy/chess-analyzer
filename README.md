@@ -91,6 +91,8 @@ Configuration du VPS de production : compte SSH dédié `deploy-patzer`, clé li
 
 À la main (en secours) : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`.
 
+La configuration nginx ne suit pas le déploiement. Si la tienne date d'avant l'installation sur téléphone, autorise le manifeste. Trouve d'abord le fichier du site (`sudo grep -rl "server_name patzer.fr" /etc/nginx`, avec ton domaine) : son nom et son dossier dépendent de ton installation. Sauvegarde-le hors de `/etc/nginx`, puis, dans la ligne `Content-Security-Policy`, remplace `connect-src 'self';` par `connect-src 'self'; manifest-src 'self';`. Termine par `sudo nginx -t && sudo systemctl reload nginx`.
+
 ## Limites
 
 - Les parties contre des bots s'importent en PGN : l'API de chess.com ne semble pas les fournir.
