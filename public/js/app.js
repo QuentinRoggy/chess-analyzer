@@ -12,6 +12,8 @@ import { dropVariation, explore, goTo, leave, movesFrom, sayVariation, setHooks,
 import { initInput } from './input.js';
 import { whyBad } from './explain.js';
 import { uciOf } from './repertoire.js';
+import { addGame, faultsOf, ofGame } from './revision.js';
+import { agenda, saveAgenda, showCount, today } from './agenda.js';
 
 // « Partie de l'Opéra », Paris, 1858.
 const EXAMPLE = fromPgn(`[White "Paul Morphy"]
@@ -247,6 +249,10 @@ async function analyse() {
   if (!active()) return;
   S.busy = false;
   save(key);
+  if (isMine(g) && g.fens[0] === START) {
+    const faults = faultsOf(g.moves, g.fens, S.marks, meBlack(g) ? 'b' : 'w');
+    saveAgenda(addGame(agenda(), faults, g.id, today()));
+  }
   tab('report');
   refresh();
   fillList(true);
@@ -313,6 +319,15 @@ function say() {
       return;
     }
     box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
+    const mistakes = mineGame && !S.busy && S.marks.length ? ofGame(agenda(), g.id).length : 0;
+    if (mistakes) {
+      const b = el('button', 'replay', mistakes > 1 ? `Rejouer mes ${mistakes} fautes` : 'Rejouer ma faute');
+      b.onclick = () => {
+        store.set('replay', g.id);
+        location.href = 'revision/#partie';
+      };
+      box.prepend(b);
+    }
     if (S.busy)
       p(
         S.fun
@@ -777,6 +792,7 @@ $('reload').onclick = () => {
   loadUser();
 };
 document.body.classList.toggle('known', !!S.user);
+showCount();
 $('fun').checked = S.fun;
 $('fun').onchange = e => {
   S.fun = e.target.checked;

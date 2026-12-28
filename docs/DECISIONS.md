@@ -29,3 +29,7 @@ chess.com ne publie pas sa formule. La nôtre part de la perte moyenne par coup 
 ## 7. Tests de navigateur avec le vrai moteur
 
 Les tests utilisent Stockfish et un faux chess.com. Les évaluations varient un peu d'une machine à l'autre : on vérifie des faits stables (une dame perdue, un mat en 1), jamais un score exact.
+
+## 8. Révision des fautes
+
+Les fautes reviennent après 1, 3, 7, 16 et 35 jours. Ce sont des valeurs usuelles de répétition espacée, choisies sans mesure sur nos joueurs. Cinq positions par jour au plus, pour que la séance reste courte. La séance proposée juste après l'analyse ne compte pas dans le calendrier : retrouver un coup qu'on vient de voir ne prouve pas qu'on l'a retenu. Rejouer le coup de la partie est toujours un échec, même si ce calcul-ci est plus indulgent que l'analyse.

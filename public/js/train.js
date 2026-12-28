@@ -13,6 +13,8 @@ import { evalOf, moveNo, san } from './view.js';
 import { drawBoard, drawEval } from './board.js';
 import { initInput } from './input.js';
 import { extend, gameOver, newLine } from './variation.js';
+import { addFault, dueToday } from './revision.js';
+import { agenda, saveAgenda, showCount, today } from './agenda.js';
 
 const START = new Chess().fen();
 const CLASSICS = [
@@ -159,6 +161,11 @@ async function myMove(move, dragged) {
   };
   if (['err', 'blun', 'miss'].includes(v.marks[i].k)) {
     T.state = 'pause';
+    const ucis = v.moves
+      .slice(0, i - 1)
+      .map(uciOf)
+      .join(' ');
+    saveAgenda(addFault(agenda(), { id: key(v.fens[i - 1]), ucis, played: uciOf(m), kind: v.marks[i].k }, today()));
     return show();
   }
   if (v.evals[i].over) return next();
@@ -340,6 +347,9 @@ show.light = () => {
   players();
   const held = document.activeElement?.closest?.('.sheet [data-act]')?.dataset.act;
   $('setup').hidden = T.phase !== 'setup';
+  const due = dueToday(agenda(), today()).length;
+  $('review').hidden = T.phase !== 'setup' || !due;
+  $('review').firstElementChild.textContent = `À revoir aujourd'hui : ${due} position${due > 1 ? 's' : ''}`;
   $('played').hidden = T.phase === 'setup';
   if (T.phase === 'setup') setupPanel();
   else playPanel();
@@ -666,6 +676,7 @@ $('always').onchange = e => {
   store.set('always', T.always);
   show.light();
 };
+showCount();
 $('restart').onclick = restart;
 $('change').onclick = toSetup;
 $('keepNow').onclick = () => {

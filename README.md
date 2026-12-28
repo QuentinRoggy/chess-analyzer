@@ -20,23 +20,24 @@ interface + Stockfish  ──────►  fichiers de public/
 - **Pas de backend** : nginx relaie seulement deux adresses de l'API. Le relais est nécessaire, car chess.com bloque les appels venant d'une page web.
 - **L'analyse tourne chez le visiteur**, dans 1 à 4 Web Workers. Les résultats restent dans son navigateur.
 
-| Fichier                                      | Rôle                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `public/js/app.js`                           | Interface : menu, analyse, feuille de partie, import             |
-| `public/entrainement/`, `public/js/train.js` | Entraînement : jouer une position avec un avis après chaque coup |
-| `public/js/repertoire.js`                    | Ouvertures et réponses adverses lues dans tes parties            |
-| `public/js/explain.js`                       | Pourquoi un coup est mauvais                                     |
-| `public/js/board.js`                         | Échiquier, flèche, jauge                                         |
-| `public/js/view.js`                          | Notation et textes communs                                       |
-| `public/js/judge.js`                         | Classement des coups et précision                                |
-| `public/js/book.js`                          | Ouvertures connues                                               |
-| `public/js/humour.js`                        | Remarques et grades                                              |
-| `public/js/explore.js`, `variation.js`       | Variantes : essayer d'autres coups, réponse en direct            |
-| `public/js/input.js`                         | Déplacement des pièces                                           |
-| `public/js/engine.js`                        | Pilotage de Stockfish                                            |
-| `public/js/pgn.js`                           | Lecture des PGN, notation française ou anglaise                  |
-| `public/js/chesscom.js`                      | Récupération des parties                                         |
-| `nginx/debrief.conf`                         | Site, relais, cache et sécurité                                  |
+| Fichier                                                  | Rôle                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------- |
+| `public/js/app.js`                                       | Interface : menu, analyse, feuille de partie, import             |
+| `public/entrainement/`, `public/js/train.js`             | Entraînement : jouer une position avec un avis après chaque coup |
+| `public/revision/`, `public/js/review.js`, `revision.js` | Révision des fautes à intervalles espacés                        |
+| `public/js/repertoire.js`                                | Ouvertures et réponses adverses lues dans tes parties            |
+| `public/js/explain.js`                                   | Pourquoi un coup est mauvais                                     |
+| `public/js/board.js`                                     | Échiquier, flèche, jauge                                         |
+| `public/js/view.js`                                      | Notation et textes communs                                       |
+| `public/js/judge.js`                                     | Classement des coups et précision                                |
+| `public/js/book.js`                                      | Ouvertures connues                                               |
+| `public/js/humour.js`                                    | Remarques et grades                                              |
+| `public/js/explore.js`, `variation.js`                   | Variantes : essayer d'autres coups, réponse en direct            |
+| `public/js/input.js`                                     | Déplacement des pièces                                           |
+| `public/js/engine.js`                                    | Pilotage de Stockfish                                            |
+| `public/js/pgn.js`                                       | Lecture des PGN, notation française ou anglaise                  |
+| `public/js/chesscom.js`                                  | Récupération des parties                                         |
+| `nginx/debrief.conf`                                     | Site, relais, cache et sécurité                                  |
 
 ## Développer
 
