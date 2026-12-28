@@ -1,0 +1,684 @@
+// Point d'entrée : relie l'interface, les parties chess.com et Stockfish.
+import { $, el, S, store } from './state.js';
+import { fromPgn, parseMoves, splitPgn } from './pgn.js';
+import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
+import { evaluate, stopEngines } from './engine.js';
+import { judge, KIND, winning } from './judge.js';
+import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
+import { drawBoard, drawPlayers } from './board.js';
+
+// « Partie de l'Opéra », Paris, 1858.
+const EXAMPLE = fromPgn(`[White "Paul Morphy"]
+[Black "Duc de Brunswick et comte Isouard"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`);
+
+/* ---------- Chargement des parties ---------- */
+function addGames(list) {
+  const seen = new Set(S.games.map(g => g.id));
+  S.games.push(...list.filter(g => !seen.has(g.id) && seen.add(g.id)));
+  S.games.sort((a, b) => b.date - a.date);
+}
+let loadId = 0;
+async function loadUser() {
+  const id = ++loadId,
+    user = S.user,
+    fresh = [];
+  note();
+  S.archives = [];
+  $('load').disabled = true;
+  $('load').textContent = 'Chargement…';
+  try {
+    const months = await fetchMonths(user);
+    for (let i = 0; i < 6 && months.length && fresh.length < 10; i++)
+      fresh.push(...(await fetchMonth(user, months.pop())));
+    if (id !== loadId) return;
+    S.archives = months;
+    if (!fresh.length) note(`Aucune partie publique trouvée pour ${user}.`, importBtn());
+  } catch (e) {
+    if (id !== loadId) return;
+    if (e.status === 404) note(`Le joueur « ${user} » n'existe pas sur chess.com. Vérifie le pseudo.`);
+    else if (e.status === 429) note('Trop de demandes en peu de temps. Attends une minute, puis actualise.');
+    else
+      note(
+        `chess.com ne répond pas pour l'instant${e.status ? ` (erreur ${e.status})` : ''}. Réessaie plus tard, ou importe un PGN.`,
+        importBtn(),
+      );
+  }
+  $('load').disabled = false;
+  $('load').textContent = 'Actualiser';
+  addGames(fresh);
+  fillList();
+  if (fresh.length && !S.busy) select(S.games[0]);
+}
+async function loadOlder() {
+  const b = $('older'),
+    id = loadId;
+  b.disabled = true;
+  b.textContent = 'Chargement…';
+  try {
+    const got = await fetchMonth(S.user, S.archives.at(-1));
+    if (id === loadId) {
+      S.archives.pop();
+      addGames(got);
+    }
+    b.textContent = 'Charger un mois de plus';
+  } catch {
+    b.textContent = 'Échec du chargement. Réessayer';
+  }
+  b.disabled = false;
+  fillList(true);
+}
+function importBtn() {
+  const b = el('button', '', 'Importer un PGN');
+  b.onclick = openImport;
+  return b;
+}
+function note(text, ...extra) {
+  const n = $('note');
+  n.hidden = !text;
+  n.replaceChildren(...(text ? [text, ...extra] : []));
+}
+
+/* ---------- Menu des parties ---------- */
+const day = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long' }),
+  dayY = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' }),
+  hour = new Intl.DateTimeFormat('fr', { hour: '2-digit', minute: '2-digit' });
+function when(ms) {
+  if (!ms) return '';
+  const d = new Date(ms),
+    n = new Date(),
+    y = new Date(n);
+  y.setDate(n.getDate() - 1);
+  if (d.toDateString() === n.toDateString()) return `aujourd'hui à ${hour.format(d)}`;
+  if (d.toDateString() === y.toDateString()) return `hier à ${hour.format(d)}`;
+  return (d.getFullYear() === n.getFullYear() ? day : dayY).format(d);
+}
+function gameLabel(g) {
+  const o = outcome(g),
+    m = el('span', 'mark ' + o, { w: '1', l: '0', d: '½', x: '·' }[o]);
+  m.setAttribute('role', 'img');
+  m.setAttribute('aria-label', { w: 'Victoire', l: 'Défaite', d: 'Nulle', x: 'Résultat inconnu' }[o]);
+  const w = el('span', 'who'),
+    f = foe(g);
+  if (!isMine(g)) {
+    w.append(
+      el('b', '', `${g.white.name} – ${g.black.name}`),
+      el('small', '', g.id === EXAMPLE.id ? "partie d'exemple" : when(g.date) || 'partie importée'),
+    );
+    m.textContent = '·';
+    m.className = 'mark';
+    m.setAttribute('aria-label', 'Partie');
+    return [m, w];
+  }
+  w.append(
+    el('b', '', f.name + (f.rating ? ` (${f.rating})` : '')),
+    el(
+      'small',
+      '',
+      [meBlack(g) ? 'avec les Noirs' : 'avec les Blancs', g.speed, when(g.date)].filter(Boolean).join(', '),
+    ),
+  );
+  return [m, w];
+}
+let shown = [],
+  act = 0;
+function fillList(keep) {
+  const q = $('find').value.trim().toLowerCase(),
+    done = store.get('done', []);
+  shown = S.games.filter(g => `${g.white.name} ${g.black.name}`.toLowerCase().includes(q));
+  if (!keep) act = Math.max(0, shown.indexOf(S.game));
+  $('games').replaceChildren(
+    ...shown.map((g, i) => {
+      const li = el('li');
+      li.id = 'g' + i;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', g === S.game);
+      li.append(...gameLabel(g));
+      if (done.some(k => k.startsWith(g.id + '|'))) li.append(el('span', 'done', 'analysée'));
+      li.onclick = () => {
+        closePop();
+        select(g);
+      };
+      li.onpointermove = () => {
+        if (act !== i) {
+          act = i;
+          hilite(false);
+        }
+      };
+      return li;
+    }),
+  );
+  if (!shown.length)
+    $('games').append(
+      el('li', 'none', q ? 'Aucun adversaire à ce nom dans les parties chargées.' : 'Aucune partie chargée.'),
+    );
+  $('older').hidden = !S.archives.length;
+  hilite(!keep);
+}
+function hilite(scroll) {
+  [...$('games').children].forEach((li, i) => li.classList.toggle('on', i === act && shown.length > 0));
+  $('find').setAttribute('aria-activedescendant', shown.length ? 'g' + act : '');
+  if (scroll) $('games').children[act]?.scrollIntoView({ block: 'nearest' });
+}
+function openPop() {
+  $('pop').hidden = false;
+  $('pick').setAttribute('aria-expanded', 'true');
+  $('find').value = '';
+  fillList();
+  $('find').focus({ preventScroll: true });
+}
+function closePop(focus) {
+  $('pop').hidden = true;
+  $('pick').setAttribute('aria-expanded', 'false');
+  if (focus) $('pick').focus();
+}
+$('pick').onclick = () => ($('pop').hidden ? openPop() : closePop());
+$('find').oninput = () => {
+  act = 0;
+  fillList(true);
+};
+$('find').onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    act = Math.max(0, Math.min(shown.length - 1, act + (e.key === 'ArrowDown' ? 1 : -1)));
+    hilite(true);
+  } else if (e.key === 'Enter' && shown[act]) {
+    closePop(true);
+    select(shown[act]);
+  }
+};
+$('pop').onkeydown = e => {
+  if (e.key === 'Escape') closePop(true);
+};
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.picker')) closePop();
+});
+$('older').onclick = loadOlder;
+
+/* ---------- Analyse ---------- */
+async function analyse() {
+  if (S.busy) {
+    cancel();
+    return;
+  }
+  const run = ++S.run,
+    g = S.game,
+    key = g.id + '|' + S.level,
+    active = () => run === S.run;
+  S.busy = true;
+  S.evals = [];
+  S.marks = [];
+  note();
+  refresh();
+  progress(0);
+  const total = g.fens.length;
+  let done = 0;
+  const got = (i, r) => {
+    S.evals[i] = r;
+    progress(++done / total, done, total);
+    grade();
+    refresh();
+  };
+  if (g.over) got(total - 1, { over: g.over, pv: [] });
+  try {
+    await evaluate(g.over ? g.fens.slice(0, -1) : g.fens, S.level, got, active);
+  } catch (e) {
+    if (active()) {
+      cancel();
+      note(`${e.message} Recharge la page, ou essaie un navigateur à jour.`);
+    }
+    return;
+  }
+  if (!active()) return;
+  S.busy = false;
+  save(key);
+  refresh();
+  fillList(true);
+  if (S.ply) go(S.ply);
+  else say();
+}
+function grade() {
+  const { moves, fens } = S.game;
+  moves.forEach((m, i) => {
+    if (S.evals[i] && S.evals[i + 1]) S.marks[i + 1] ??= judge(m, fens[i], S.evals[i], S.evals[i + 1]);
+  });
+}
+function cancel() {
+  S.run++;
+  S.busy = false;
+  stopEngines();
+  S.evals = [];
+  S.marks = [];
+  refresh();
+}
+function save(key) {
+  let done = store.get('done', []).filter(k => k !== key);
+  done.push(key);
+  while (done.length > 40) store.del('a.' + done.shift());
+  store.set('a.' + key, S.evals);
+  store.set('done', done);
+}
+function progress(f, done, total) {
+  $('fill').style.transform = `scaleX(${f})`;
+  $('goText').textContent = done ? `Arrêter (${done} sur ${total})` : 'Démarrage…';
+}
+
+/* ---------- Commentaires ---------- */
+const NAME = { p: 'un pion', n: 'le cavalier', b: 'le fou', r: 'la tour', q: 'la dame' },
+  VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 99 };
+function say() {
+  const box = $('say'),
+    i = S.ply,
+    g = S.game;
+  box.replaceChildren();
+  if (!g) return;
+  const p = (t, c) => {
+    const e = el('p', c, t);
+    box.append(e);
+    return e;
+  };
+  if (!i) {
+    const mineGame = isMine(g),
+      o = outcome(g),
+      h = { w: 'Tu as gagné', l: 'Tu as perdu', d: 'Partie nulle', x: 'Partie importée' }[o];
+    box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
+    if (S.busy) p('Stockfish relit la partie. Les annotations arrivent au fur et à mesure.');
+    else if (!S.marks.length)
+      p(
+        S.user
+          ? "Lance l'analyse pour voir où la partie s'est jouée."
+          : "Voici une partie d'exemple. Entre ton pseudo chess.com en haut pour retrouver les tiennes, ou importe un PGN.",
+      );
+    else {
+      const turn = S.marks.reduce((b, m, j) => (isFault(j) && m.loss > (S.marks[b]?.loss ?? 0) ? j : b), 0);
+      if (!turn) p("Aucune faute notable, d'un côté comme de l'autre.");
+      else {
+        const e = p('Le tournant : '),
+          b = el('button', '', `${num(turn)} ${san(g.moves[turn - 1].san)}`);
+        b.onclick = () => go(turn);
+        const black = g.moves[turn - 1].color === 'b',
+          mine = mineGame && black === meBlack(g);
+        e.append(
+          b,
+          mine ? ', ta faute la plus coûteuse.' : `, la plus grosse faute de ${(black ? g.black : g.white).name}.`,
+        );
+      }
+      const me = meBlack(g) ? 'b' : 'w',
+        missed = g.moves.filter((m, j) => m.color === me && S.marks[j + 1]?.k === 'miss').length;
+      if (mineGame && missed)
+        p(missed > 1 ? `Tu as laissé passer ${missed} mats rapides.` : 'Tu as laissé passer un mat rapide.');
+    }
+    return;
+  }
+  const m = g.moves[i - 1],
+    k = S.marks[i],
+    K = k && KIND[k.k];
+  const h = el('h2', K?.[2] || '', `${num(i)} ${san(m.san)}${K?.[1] || ''}`);
+  if (K) h.append(`  ${K[0]}`);
+  box.append(h);
+  if (!k) {
+    p(S.busy ? 'Analyse de ce coup en cours.' : 'Pas encore analysé.');
+    return;
+  }
+  const bl = line(i - 1),
+    best = bl[0] && san(bl[0].san);
+  if (isFault(i)) {
+    const e = S.evals[i],
+      s = m.color === 'w' ? 1 : -1,
+      r = line(i, 1)[0];
+    if (k.k === 'miss')
+      p(
+        k.had === 1
+          ? `${best} faisait mat tout de suite.`
+          : `${best} forçait le mat en ${k.had}.` + (k.has ? ` Avec le coup joué, il en faut ${k.has} de plus.` : ''),
+      );
+    else {
+      if (e.mate != null && e.mate * s < 0)
+        p(`Ce coup permet un mat en ${Math.abs(e.mate)}, en commençant par ${r ? san(r.san) : '…'}.`);
+      else if (r?.captured && r.to !== m.to && VAL[r.captured] >= 3)
+        p(`Ce coup permet ${san(r.san)}, qui prend ${NAME[r.captured]}.`);
+      else if (r) p(`La meilleure réponse est ${san(r.san)}.`);
+      if (best) p(`Il fallait jouer ${best} (flèche bleue).`);
+    }
+    if (bl.length > 1) p(`Suite conseillée : ${lineText(i - 1, bl)}`, 'ln');
+  } else if (k.k === 'only') p("C'était le seul coup légal.");
+  else if (k.k === 'best') p(m.san.endsWith('#') ? 'Échec et mat.' : "C'est aussi le choix de Stockfish.");
+  else if (best) p(`Stockfish préférait ${best}, avec peu de différence.`);
+  if (!S.evals[i].over) p(`Évaluation : ${evalText(i)}`, 'ln');
+}
+
+/* ---------- Feuille de partie ---------- */
+const PEN = 'M12 26C2 12 30 1 62 3S104 17 92 30 34 44 12 33 4 13 40 5';
+function drawMoves() {
+  const g = S.game,
+    rows = [];
+  let row;
+  g.moves.forEach((m, j) => {
+    if (m.color === 'w' || !row) {
+      row = el('div', 'mv');
+      row.append(el('span', '', num(j + 1).replace('…', '.')));
+      if (m.color === 'b') row.append(el('span'));
+      rows.push(row);
+    }
+    const b = el('button');
+    b.dataset.i = j + 1;
+    b.onclick = () => go(j + 1);
+    row.append(b);
+  });
+  $('moves').replaceChildren(...rows);
+  btns = [...$('moves').querySelectorAll('button')];
+}
+let btns = [];
+function refresh() {
+  const g = S.game;
+  if (!g) return;
+  btns.forEach((b, j) => {
+    const k = S.marks[j + 1]?.k || '',
+      key = k + S.fr;
+    if (b.dataset.k === key) return;
+    const was = b.dataset.k?.startsWith(k) && k;
+    b.dataset.k = key;
+    b.textContent = san(g.moves[j].san) + (KIND[k]?.[1] || '');
+    b.className =
+      (['bad', 'inacc'].includes(KIND[k]?.[2]) ? KIND[k][2] : '') +
+      (was || !S.busy ? ' seen' : '') +
+      (S.ply === j + 1 ? ' on' : '');
+    if (KIND[k]) b.title = KIND[k][0];
+    else b.removeAttribute('title');
+    if (KIND[k]?.[2] === 'bad')
+      b.insertAdjacentHTML(
+        'beforeend',
+        `<svg viewBox="0 0 104 38" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${PEN}"/></svg>`,
+      );
+  });
+  const N = g.moves.length,
+    have = S.evals.length > 0;
+  $('curve').hidden = !have;
+  $('scrub').max = N;
+  if (have) {
+    let d = '',
+      last = 50,
+      end = 0;
+    for (let i = 0; i <= N; i++) {
+      if (S.evals[i]) {
+        last = winning(whiteCp(i));
+        end = i;
+      } else if (i > end) break;
+      d += `L${i} ${100 - last}`;
+    }
+    $('area').setAttribute('viewBox', `0 0 ${N} 100`);
+    $('area').innerHTML =
+      `<path d="M0 100${d}L${end} 100Z" fill="#fff"/><path d="M0 50H${N}" stroke="#8d97c9" vector-effect="non-scaling-stroke" stroke-dasharray="3 4"/>`;
+    $('dots').replaceChildren(
+      ...S.marks
+        .map((m, i) => {
+          if (!isFault(i) || m.k === 'inacc') return null;
+          const o = el('i', m.k);
+          o.style.left = (i / N) * 100 + '%';
+          o.style.top = Math.max(7, Math.min(93, 100 - winning(whiteCp(i)))) + '%';
+          return o;
+        })
+        .filter(Boolean),
+    );
+  }
+  const full = have && !S.busy;
+  $('tally').hidden = !full;
+  if (full)
+    $('tally').tBodies[0].replaceChildren(
+      ...['w', 'b'].map(c => {
+        const ms = g.moves.map((m, j) => m.color === c && S.marks[j + 1]).filter(Boolean),
+          n = k => ms.filter(m => m.k === k).length,
+          tr = el('tr');
+        tr.append(
+          ...[
+            (c === 'w' ? g.white : g.black).name,
+            ms.length ? Math.round(ms.reduce((a, m) => a + m.acc, 0) / ms.length) + ' %' : '–',
+            n('inacc'),
+            n('err'),
+            n('blun'),
+            n('miss'),
+          ].map(v => el('td', '', v)),
+        );
+        return tr;
+      }),
+    );
+  $('fault').disabled = !S.marks.some((_, i) => isFault(i));
+  if (!S.busy) {
+    $('fill').style.transform = 'scaleX(0)';
+    $('goText').textContent = full ? 'Analyser à nouveau' : 'Analyser';
+  }
+  $('go').disabled = false;
+  $('cursor').style.left = (S.ply / N) * 100 + '%';
+  if (S.busy) {
+    say();
+    if (S.evals[S.ply] && $('gauge').hidden) drawBoard();
+  }
+}
+function go(i) {
+  const g = S.game;
+  if (!g) return;
+  const from = S.ply;
+  S.ply = Math.max(0, Math.min(g.moves.length, i));
+  drawBoard(from);
+  say();
+  $('scrub').value = S.ply;
+  $('cursor').style.left = (S.ply / g.moves.length) * 100 + '%';
+  $('scrub').setAttribute('aria-valuetext', S.ply ? `${num(S.ply)} ${san(g.moves[S.ply - 1].san)}` : 'Début');
+  btns.forEach((b, j) => {
+    const on = j + 1 === S.ply;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
+  const b = btns[S.ply - 1],
+    box = $('moves');
+  if (!b) box.scrollTop = 0;
+  else {
+    const t = b.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (t < 0 || t > box.clientHeight - 40) box.scrollTop += t - box.clientHeight / 2;
+  }
+}
+function select(g) {
+  if (!g) return;
+  if (!g.moves)
+    try {
+      Object.assign(g, parseMoves(g.pgn));
+    } catch (e) {
+      note(`Cette partie est illisible. ${e.message}`);
+      return;
+    }
+  if (S.busy) {
+    S.run++;
+    S.busy = false;
+    stopEngines();
+  }
+  S.game = g;
+  S.ply = 0;
+  S.flip = meBlack(g);
+  S.evals = [];
+  S.marks = [];
+  showSaved();
+  $('pickText').replaceChildren(...gameLabel(g));
+  const a = $('link');
+  a.hidden = !g.url;
+  if (g.url) a.href = g.url;
+  drawPlayers();
+  drawMoves();
+  refresh();
+  go(0);
+}
+function showSaved() {
+  const sv = store.get('a.' + S.game.id + '|' + S.level, null);
+  if (sv?.length === S.game.fens.length && sv.every(Boolean)) {
+    S.evals = sv;
+    S.marks = [];
+    grade();
+  }
+}
+
+/* ---------- Import ---------- */
+function openImport() {
+  $('impErr').textContent = '';
+  $('dlg').showModal();
+  $('pgn').focus();
+}
+function importText(text) {
+  text = text
+    .replace(/^\uFEFF/, '')
+    .replace(/\r/g, '')
+    .trim();
+  if (!text) throw new Error('Colle un PGN ou choisis un fichier.');
+  const link = /^https?:\/\/\S*chess\.com\/\S+$/.exec(text);
+  if (link) {
+    const id = /(\d{6,})/.exec(text)?.[1],
+      g = id && S.games.find(x => x.url.includes(id));
+    if (g) return select(g);
+    throw new Error(
+      'Un lien ne contient pas les coups. Sur la page de la partie : Partager, onglet PGN, puis copie le texte.',
+    );
+  }
+  let list;
+  if (text[0] === '{') {
+    try {
+      list = apiGames(JSON.parse(text));
+    } catch {
+      throw new Error('Ce fichier JSON est illisible.');
+    }
+  } else list = splitPgn(text);
+  if (!list.length) throw new Error('Aucune partie trouvée.');
+  Object.assign(list[0], parseMoves(list[0].pgn)); // vérifie avant d'ajouter
+  addGames(list);
+  list.sort((a, b) => b.date - a.date);
+  store.set(
+    'imported',
+    [...list.slice(0, 20).map(g => g.pgn), ...store.get('imported', [])]
+      .filter((p, i, a) => a.indexOf(p) === i)
+      .slice(0, 30),
+  );
+  note(list.length > 1 ? `${list.length} parties importées.` : '');
+  select(S.games.find(g => g.id === list[0].id));
+  fillList();
+}
+$('openImport').onclick = openImport;
+$('cancel').onclick = () => $('dlg').close();
+$('impForm').onsubmit = e => {
+  e.preventDefault();
+  try {
+    importText($('pgn').value);
+    $('pgn').value = '';
+    $('dlg').close();
+  } catch (x) {
+    $('impErr').textContent = x.message;
+  }
+};
+const readFile = async f => {
+  try {
+    importText(await f.text());
+    if ($('dlg').open) $('dlg').close();
+  } catch (x) {
+    if (!$('dlg').open) openImport();
+    $('impErr').textContent = x.message;
+  }
+};
+$('file').onchange = e => {
+  if (e.target.files[0]) readFile(e.target.files[0]);
+  e.target.value = '';
+};
+addEventListener('dragover', e => {
+  if (e.dataTransfer.types.includes('Files')) {
+    e.preventDefault();
+    document.body.classList.add('drag');
+  }
+});
+addEventListener('dragleave', e => {
+  if (!e.relatedTarget) document.body.classList.remove('drag');
+});
+addEventListener('drop', e => {
+  document.body.classList.remove('drag');
+  if (e.dataTransfer.files[0]) {
+    e.preventDefault();
+    readFile(e.dataTransfer.files[0]);
+  }
+});
+
+/* ---------- Commandes ---------- */
+function command(a) {
+  const n = S.game?.moves.length ?? 0;
+  if (a === 'first') go(0);
+  else if (a === 'prev') go(S.ply - 1);
+  else if (a === 'next') go(S.ply + 1);
+  else if (a === 'last') go(n);
+  else if (a === 'flip' && S.game) {
+    S.flip = !S.flip;
+    drawPlayers();
+    drawBoard();
+  } else if (a === 'fault') {
+    for (let j = 1; j <= n; j++) {
+      const i = ((S.ply + j - 1) % n) + 1;
+      if (isFault(i)) return go(i);
+    }
+  }
+}
+document.querySelector('.nav').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) command(b.dataset.go);
+};
+$('scrub').oninput = e => go(+e.target.value);
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || e.target.closest('input,textarea,#pop')) return;
+  const a = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last', f: 'flip', n: 'fault' }[e.key];
+  if (a) {
+    e.preventDefault();
+    command(a);
+  }
+});
+$('go').onclick = analyse;
+$('fr').checked = S.fr;
+$('fr').onchange = e => {
+  S.fr = e.target.checked;
+  store.set('fr', S.fr);
+  refresh();
+  go(S.ply);
+};
+document.querySelectorAll('[name=lv]').forEach(r => {
+  r.checked = r.value === S.level;
+  r.onchange = () => {
+    S.level = r.value;
+    store.set('level', S.level);
+    if (S.busy) cancel();
+    if (S.game) {
+      S.evals = [];
+      S.marks = [];
+      showSaved();
+      refresh();
+      go(S.ply);
+    }
+  };
+});
+$('user').value = S.user;
+const local = () => addGames([...store.get('imported', []).map(fromPgn), EXAMPLE]);
+$('who').onsubmit = e => {
+  e.preventDefault();
+  const u = $('user')
+    .value.trim()
+    .replace(/^.*\/member\//, '')
+    .replace(/^@/, '');
+  if (!u) return $('user').focus();
+  if (u !== S.user) {
+    if (S.busy) cancel();
+    S.user = u;
+    store.set('user', u);
+    S.games = [];
+    local();
+  }
+  $('user').value = u;
+  $('user').blur();
+  loadUser();
+};
+local();
+fillList();
+select(S.games[0]);
+if (S.user) loadUser();
+else $('user').focus({ preventScroll: true });
