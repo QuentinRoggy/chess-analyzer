@@ -1145,6 +1145,18 @@ textarea {
   color: var(--soft);
   font-size: 14px;
 }
+.always {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.always input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));

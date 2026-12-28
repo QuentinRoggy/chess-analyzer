@@ -35,6 +35,7 @@ const T = {
   state: 'me', // en jeu : 'me', 'judge', 'pause', 'opp', 'over', 'stuck'
   color: 'w',
   foe: store.get('foe', 'mine'),
+  always: store.get('always', false), // flèche visible avant de jouer
   from: 0, // nombre de coups de préparation
   run: 0, // change à chaque action, pour ignorer les réponses en retard
   report: null, // avis sur mon dernier coup
@@ -50,7 +51,7 @@ const T = {
 const line = () => T.demo ?? S.vari;
 const turn = (v = S.vari) => v.fens[v.at].split(' ')[1];
 const setLine = (ucis, at = ucis.length) => {
-  S.vari = Object.assign(newLine(START, ucis), { arrow: null });
+  S.vari = Object.assign(newLine(START, ucis), { arrow: null, allBadges: true });
   S.vari.at = Math.min(at, S.vari.moves.length);
 };
 
@@ -163,7 +164,7 @@ async function myMove(move, dragged) {
   if (v.evals[i].over) return next();
   T.state = 'opp';
   show();
-  await wait(900);
+  await wait(arrowNow() ? 1900 : 1100); // le temps de voir le verdict sur l'échiquier
   if (run === T.run) reply();
 }
 /** Coup de l'adversaire, selon le style choisi. */
@@ -233,7 +234,7 @@ function retake() {
   S.vari.at = i - 1;
   cut(S.vari);
   T.report = null;
-  T.source = 'À toi de trouver mieux.';
+  T.source = 'Coup repris. À toi de jouer.';
   next();
 }
 function goOn() {
@@ -313,13 +314,27 @@ function step(d) {
 }
 
 /* ---------- Affichage ---------- */
+/** Flèche à montrer : le coup qu'il fallait jouer, ou celui à jouer si on l'a demandé. */
+function arrowNow() {
+  const v = S.vari,
+    r = T.report;
+  if (T.phase !== 'play' || T.demo) return null;
+  if (r && r.i === v.at) {
+    // Je viens de jouer : on montre mieux, s'il y avait mieux.
+    const best = r.before.pv[0];
+    return ['best', 'only', 'book', 'brill', 'top'].includes(r.mark.k) || best === uciOf(r.move) ? null : best;
+  }
+  if (T.state !== 'me' || v.at < v.moves.length) return null;
+  const best = v.evals[v.at]?.pv[0];
+  if (!best) return null;
+  return T.always || T.hint === 2 ? best : T.hint === 1 ? best.slice(0, 2) : null;
+}
 function show(anim) {
   drawBoard(anim);
   show.light();
 }
 show.light = () => {
-  if (T.phase === 'play' && !T.demo && T.state === 'me')
-    S.vari.arrow = T.hint === 2 ? (S.vari.evals[S.vari.at]?.pv[0] ?? null) : null;
+  S.vari.arrow = arrowNow();
   drawEval();
   if (T.phase === 'setup') $('gauge').hidden = true;
   players();
@@ -341,7 +356,7 @@ show.light = () => {
             ? ['Recommencer', false]
             : [
                 T.hint ? 'Montrer le coup' : 'Un indice',
-                T.state !== 'me' || T.hint > 1 || S.vari.at < S.vari.moves.length,
+                T.state !== 'me' || T.always || T.hint > 1 || S.vari.at < S.vari.moves.length,
               ];
   wide.textContent = label;
   wide.disabled = off;
@@ -528,6 +543,7 @@ function playPanel() {
         });
       if (joke) p(joke, 'pen');
       if (bad) {
+        if (T.state === 'pause' && best && !r.mark.had) p(`Il fallait jouer ${san(best.san)} (flèche bleue).`);
         whyBad(r.move, r.fen, r.mark, r.before, r.after, san).forEach(t => p(t));
         if (T.state !== 'pause' && best) p(`${san(best.san)} était plus précis.`);
       } else if (r.mark.k === 'book') p(r.name ? `Coup connu, ${r.name}.` : 'Coup connu de la théorie.');
@@ -537,7 +553,7 @@ function playPanel() {
       else if (r.mark.k === 'best') p("C'est aussi le choix de Stockfish.");
       else if (best) p(`Ça tient. Stockfish préférait ${san(best.san)}, avec peu de différence.`);
       if (T.state === 'pause') {
-        p("Reprends ton coup et cherche mieux, ou continue pour voir comment t'en sortir.");
+        p("Reprends ton coup, ou continue pour voir comment t'en sortir.");
         acts.append(button('Reprendre mon coup', 'retake', retake, 'main'));
         if (r.after.pv.length) acts.append(button('Voir pourquoi', 'why', demo));
         acts.append(button('Continuer', 'on', goOn));
@@ -644,6 +660,12 @@ document.querySelectorAll('[name=foe]').forEach(r => {
     players();
   };
 });
+$('always').checked = T.always;
+$('always').onchange = e => {
+  T.always = e.target.checked;
+  store.set('always', T.always);
+  show.light();
+};
 $('restart').onclick = restart;
 $('change').onclick = toSetup;
 $('keepNow').onclick = () => {
