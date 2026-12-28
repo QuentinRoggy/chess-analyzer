@@ -56,7 +56,13 @@ export function position() {
   if (v) {
     const move = v.moves[v.at - 1] ?? v.last;
     const e = v.evals[v.at];
-    return { fen: v.fens[v.at], move, eval: e, best: e?.pv?.[0], mark: v.at ? v.marks[v.at] : null };
+    return {
+      fen: v.fens[v.at],
+      move,
+      eval: e,
+      best: v.arrow === undefined ? e?.pv?.[0] : v.arrow,
+      mark: v.at ? v.marks[v.at] : null,
+    };
   }
   const best = isFault(i) ? S.evals[i - 1]?.pv?.[0] : null;
   return { fen: g.fens[i], move: g.moves[i - 1], eval: S.evals[i], best, mark: S.marks[i] };

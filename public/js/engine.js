@@ -17,7 +17,6 @@ class Engine {
         for (const l of String(e.data).split('\n')) {
           if (l === 'uciok') {
             this.send('setoption name Hash value 32');
-            this.send('setoption name MultiPV value 2');
             this.send('isready');
           } else if (l === 'readyok') {
             clearTimeout(t);
@@ -32,25 +31,30 @@ class Engine {
     this.worker.postMessage(cmd);
   }
   /** Renvoie { cp | mate, pv, alt } du point de vue des Blancs ; alt est l'évaluation du deuxième choix. */
-  eval(fen, { depth, ms }, onInfo) {
+  eval(fen, { depth, ms, multi = 2 }, onInfo) {
     const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
     return new Promise((ok, ko) => {
       let r = { cp: 0, pv: [] },
         alt;
+      const lines = []; // toutes les suites demandées, de la meilleure à la moins bonne
       this.fail = ko;
       this.line = l => {
         const m = /^info .*\bscore (cp|mate) (-?\d+).*? pv (.+)$/.exec(l);
         if (m && !/bound/.test(l)) {
-          if (/ multipv 2 /.test(l)) alt = { [m[1]]: m[2] * sign };
-          else {
+          const rank = +(/ multipv (\d+) /.exec(l)?.[1] ?? 1),
+            score = { [m[1]]: m[2] * sign };
+          lines[rank - 1] = { ...score, pv: m[3].trim().split(' ').slice(0, 10) };
+          if (rank === 2) alt = score;
+          else if (rank === 1) {
             r = { [m[1]]: m[2] * sign, pv: m[3].trim().split(' ').slice(0, 10) };
             if (onInfo && +/ depth (\d+)/.exec(l)[1] >= 8) onInfo({ ...r, alt });
           }
         } else if (l.startsWith('bestmove')) {
           this.line = null;
-          ok({ ...r, alt });
+          ok(multi > 2 ? { ...r, alt, lines: lines.filter(Boolean) } : { ...r, alt });
         }
       };
+      if (multi !== this.multi) this.send('setoption name MultiPV value ' + (this.multi = multi));
       this.send('position fen ' + fen);
       this.send(`go depth ${depth} movetime ${ms}`);
     });
@@ -90,7 +94,7 @@ export function stopLive() {
   live?.send('stop');
 }
 /** Évalue une position ; renvoie null si une demande plus récente l'a remplacée. */
-export function evaluateLive(fen, onInfo) {
+export function evaluateLive(fen, onInfo, limits = { depth: 20, ms: 1800 }) {
   stopLive();
   const id = token;
   const job = queue.then(async () => {
@@ -99,7 +103,7 @@ export function evaluateLive(fen, onInfo) {
     try {
       await live.ready;
       if (id !== token) return null;
-      const r = await live.eval(fen, { depth: 20, ms: 1800 }, r => id === token && onInfo(r));
+      const r = await live.eval(fen, limits, r => id === token && onInfo(r));
       return id === token ? r : null;
     } catch (e) {
       live?.worker.terminate();

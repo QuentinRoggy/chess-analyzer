@@ -3,13 +3,15 @@ import { $, el, S, store } from './state.js';
 import { fromPgn, parseMoves, splitPgn } from './pgn.js';
 import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
 import { evaluate, stopEngines } from './engine.js';
-import { estimateRating, judge, KIND, VAL, winning } from './judge.js';
+import { estimateRating, judge, KIND, winning } from './judge.js';
 import { loadBook, opening } from './book.js';
 import { grade as patzerGrade, remark } from './humour.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
 import { drawBoard, drawPlayers } from './board.js';
 import { dropVariation, explore, goTo, leave, movesFrom, sayVariation, setHooks, tryMove } from './explore.js';
 import { initInput } from './input.js';
+import { whyBad } from './explain.js';
+import { uciOf } from './repertoire.js';
 
 // « Partie de l'Opéra », Paris, 1858.
 const EXAMPLE = fromPgn(`[White "Paul Morphy"]
@@ -17,6 +19,8 @@ const EXAMPLE = fromPgn(`[White "Paul Morphy"]
 [Result "1-0"]
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`);
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /* ---------- Chargement des parties ---------- */
 function addGames(list) {
@@ -281,7 +285,6 @@ function progress(f, done, total) {
 }
 
 /* ---------- Commentaires ---------- */
-const NAME = { p: 'un pion', n: 'le cavalier', b: 'le fou', r: 'la tour', q: 'la dame' };
 
 function say() {
   const box = $('say'),
@@ -373,24 +376,8 @@ function say() {
     if (note) p(note, 'pen');
   }
   if (isFault(i)) {
-    const e = S.evals[i],
-      s = m.color === 'w' ? 1 : -1,
-      r = line(i, 1)[0];
-    if (k.k === 'miss' && k.had)
-      p(
-        k.had === 1
-          ? `${best} faisait mat tout de suite.`
-          : `${best} forçait le mat en ${k.had}.` + (k.has ? ` Avec le coup joué, il en faut ${k.has} de plus.` : ''),
-      );
-    else {
-      if (k.k === 'miss') p("L'adversaire venait de se tromper, et ce coup n'en profite pas.");
-      else if (e.mate != null && e.mate * s < 0)
-        p(`Ce coup permet un mat en ${Math.abs(e.mate)}, en commençant par ${r ? san(r.san) : '…'}.`);
-      else if (r?.captured && r.to !== m.to && VAL[r.captured] >= 3)
-        p(`Ce coup permet ${san(r.san)}, qui prend ${NAME[r.captured]}.`);
-      else if (r) p(`La meilleure réponse est ${san(r.san)}.`);
-      if (best) p(`Il fallait jouer ${best} (flèche bleue).`);
-    }
+    whyBad(m, g.fens[i], k, S.evals[i - 1], S.evals[i], san).forEach(t => p(t));
+    if (best && !k.had) p(`Il fallait jouer ${best} (flèche bleue).`);
     if (bl.length > 1) p(`Suite conseillée : ${lineText(i - 1, bl)}`, 'ln');
   } else if (k.k === 'brill') p('Un sacrifice qui fonctionne : du matériel offert pour une bonne position.');
   else if (k.k === 'top') p('Le seul bon coup : les autres étaient nettement moins bons.');
@@ -625,6 +612,7 @@ function select(g) {
   const a = $('link');
   a.hidden = !g.url;
   if (g.url) a.href = g.url;
+  $('train').disabled = g.fens[0] !== START;
   drawPlayers();
   drawMoves();
   refresh();
@@ -768,6 +756,27 @@ addEventListener('keydown', e => {
   }
 });
 $('go').onclick = analyse;
+// Emmène la position affichée, variante comprise, dans l'entraînement.
+$('train').onclick = () => {
+  const g = S.game,
+    v = S.vari,
+    base = v ? g.fens.indexOf(v.fens[0]) : S.ply,
+    ucis = [...g.moves.slice(0, base), ...(v ? v.moves.slice(0, v.at) : [])].map(uciOf);
+  const turn = (v ? v.fens[v.at] : g.fens[S.ply]).split(' ')[1];
+  store.set('train', { ucis, color: isMine(g) ? (meBlack(g) ? 'b' : 'w') : turn });
+  location.href = 'entrainement/';
+};
+$('rename').onclick = () => {
+  closePop();
+  document.body.classList.remove('known');
+  $('user').focus();
+  $('user').select();
+};
+$('reload').onclick = () => {
+  closePop();
+  loadUser();
+};
+document.body.classList.toggle('known', !!S.user);
 $('fun').checked = S.fun;
 $('fun').onchange = e => {
   S.fun = e.target.checked;
@@ -818,6 +827,7 @@ $('who').onsubmit = e => {
   }
   $('user').value = u;
   $('user').blur();
+  document.body.classList.add('known');
   loadUser();
 };
 $('tabReport').onclick = () => tab('report');
