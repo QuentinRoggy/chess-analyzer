@@ -1,0 +1,60 @@
+name: Agent
+# Éteint tant que la variable AGENT ne vaut pas « oui ». Voir docs/AGENTS-GITHUB.md.
+on:
+  issues:
+    types: [labeled]
+concurrency: agent
+jobs:
+  issue:
+    if: >-
+      vars.AGENT == 'oui' && github.event.label.name == 'ready-for-agent' &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write # pour lancer les tests sur la branche
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: gh issue edit "$ISSUE" --add-label agent-en-cours
+      - name: Développer
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: ready-for-agent
+          include_comments_by_actor: ${{ github.repository_owner }}
+          claude_args: |
+            --max-turns 150
+            --allowedTools "Bash(npm run:*),Bash(npm test:*),Bash(npx playwright test:*),Bash(node --test:*)"
+            --append-system-prompt "Implémente cette issue en suivant AGENTS.md à la lettre. Si un critère est ambigu, pose la question en commentaire et arrête-toi sans coder. Avant de finir, npm run check doit passer et tu dois avoir regardé les captures de test-results/captures. Termine par un résumé : critères remplis avec leur preuve, et ce que tu n'as pas pu vérifier."
+      - name: Contrôler la branche, lancer les tests et ouvrir la pull request
+        env:
+          BRANCH: ${{ steps.claude.outputs.branch_name }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          [ -n "$BRANCH" ] && git fetch -q origin "$BRANCH" || { echo "Pas de branche : l'agent a sans doute posé une question."; exit 0; }
+          files=$(git diff --name-only origin/main...FETCH_HEAD)
+          [ -n "$files" ] || { echo "Aucun changement."; exit 0; }
+          if grep -qE '^(\.github|nginx)/' <<<"$files"; then
+            gh issue comment "$ISSUE" --body "La branche \`$BRANCH\` modifie \`.github/\` ou \`nginx/\`. Relis-la avant d'ouvrir la pull request toi-même."
+            exit 1
+          fi
+          gh workflow run deploy.yml --ref "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$TITLE" \
+            --body "Closes #$ISSUE. Le résumé de l'agent, avec les critères remplis, est en commentaire de l'issue."
+      - if: always()
+        run: gh issue edit "$ISSUE" --remove-label agent-en-cours --remove-label ready-for-agent

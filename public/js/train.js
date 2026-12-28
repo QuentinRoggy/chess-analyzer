@@ -175,7 +175,7 @@ async function reply(anim) {
     k = key(fen);
   T.state = 'opp';
   show(anim);
-  let uci = null;
+  let uci;
   const seen = T.seen.get(k) ?? {};
   try {
     const known = T.foe === 'mine' && T.rep.replies.get(k);

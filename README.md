@@ -20,34 +20,35 @@ interface + Stockfish  ──────►  fichiers de public/
 - **Pas de backend** : nginx relaie seulement deux adresses de l'API. Le relais est nécessaire, car chess.com bloque les appels venant d'une page web.
 - **L'analyse tourne chez le visiteur**, dans 1 à 4 Web Workers. Les résultats restent dans son navigateur.
 
-| Fichier | Rôle |
-|---|---|
-| `public/js/app.js` | Interface : menu, analyse, feuille de partie, import |
+| Fichier                                      | Rôle                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `public/js/app.js`                           | Interface : menu, analyse, feuille de partie, import             |
 | `public/entrainement/`, `public/js/train.js` | Entraînement : jouer une position avec un avis après chaque coup |
-| `public/js/repertoire.js` | Ouvertures et réponses adverses lues dans tes parties |
-| `public/js/explain.js` | Pourquoi un coup est mauvais |
-| `public/js/board.js` | Échiquier, flèche, jauge |
-| `public/js/view.js` | Notation et textes communs |
-| `public/js/judge.js` | Classement des coups et précision |
-| `public/js/book.js` | Ouvertures connues |
-| `public/js/humour.js` | Remarques et grades |
-| `public/js/explore.js`, `variation.js` | Variantes : essayer d'autres coups, réponse en direct |
-| `public/js/input.js` | Déplacement des pièces |
-| `public/js/engine.js` | Pilotage de Stockfish |
-| `public/js/pgn.js` | Lecture des PGN, notation française ou anglaise |
-| `public/js/chesscom.js` | Récupération des parties |
-| `nginx/debrief.conf` | Site, relais, cache et sécurité |
+| `public/js/repertoire.js`                    | Ouvertures et réponses adverses lues dans tes parties            |
+| `public/js/explain.js`                       | Pourquoi un coup est mauvais                                     |
+| `public/js/board.js`                         | Échiquier, flèche, jauge                                         |
+| `public/js/view.js`                          | Notation et textes communs                                       |
+| `public/js/judge.js`                         | Classement des coups et précision                                |
+| `public/js/book.js`                          | Ouvertures connues                                               |
+| `public/js/humour.js`                        | Remarques et grades                                              |
+| `public/js/explore.js`, `variation.js`       | Variantes : essayer d'autres coups, réponse en direct            |
+| `public/js/input.js`                         | Déplacement des pièces                                           |
+| `public/js/engine.js`                        | Pilotage de Stockfish                                            |
+| `public/js/pgn.js`                           | Lecture des PGN, notation française ou anglaise                  |
+| `public/js/chesscom.js`                      | Récupération des parties                                         |
+| `nginx/debrief.conf`                         | Site, relais, cache et sécurité                                  |
 
 ## Développer
 
-Node 20.11 ou plus, sans dépendance à installer.
+Node 22 ou plus.
 
 ```
 CHESS_USER=ton_pseudo npm run dev   # http://localhost:8080
-npm test
+npm ci                              # outils de test et de format
+npm run check                       # tout vérifier
 ```
 
-Le dossier `/var/www/debrief` et le fichier `debrief.conf` portent le premier nom du projet, gardé pour ne pas casser l'installation existante.
+Les règles du projet sont dans `AGENTS.md`, les raisons des choix dans `docs/DECISIONS.md`, et le travail avec des agents dans `docs/AGENTS-GITHUB.md`.
 
 ## Installer sur un VPS (Ubuntu ou Debian)
 
