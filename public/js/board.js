@@ -73,6 +73,19 @@ export function drawBoard(anim) {
   $('board').setAttribute('aria-label', m ? `Échiquier après ${san(m.san)}` : 'Échiquier, position de départ');
   drawEval();
 }
+/** Contour de la flèche entre deux cases, en unités de case (attribut `d` d'un tracé SVG). */
+export function arrowPath([ax, ay], [bx, by]) {
+  const dx = bx - ax,
+    dy = by - ay,
+    L = Math.hypot(dx, dy),
+    ux = dx / L,
+    uy = dy / L,
+    tx = bx + 0.5 - ux * 0.12,
+    ty = by + 0.5 - uy * 0.12,
+    hx = tx - ux * 0.42,
+    hy = ty - uy * 0.42;
+  return `M${ax + 0.5 - uy * 0.09 + ux * 0.2} ${ay + 0.5 + ux * 0.09 + uy * 0.2}L${hx - uy * 0.09} ${hy + ux * 0.09}L${hx - uy * 0.27} ${hy + ux * 0.27}L${tx} ${ty}L${hx + uy * 0.27} ${hy - ux * 0.27}L${hx + uy * 0.09} ${hy - ux * 0.09}L${ax + 0.5 + uy * 0.09 + ux * 0.2} ${ay + 0.5 - ux * 0.09 + uy * 0.2}Z`;
+}
 /** Met à jour la flèche, le symbole du coup et la jauge, sans toucher aux pièces. */
 export function drawEval() {
   const { move: m, eval: e, best, mark } = position(),
@@ -84,17 +97,8 @@ export function drawEval() {
     svg.innerHTML = `<circle cx="${x + 0.5}" cy="${y + 0.5}" r=".43" fill="none" stroke="#fff" stroke-width=".16"/><circle cx="${x + 0.5}" cy="${y + 0.5}" r=".43" fill="none" stroke="#1f3bd6" stroke-width=".1"/>`;
   } else if (best) {
     const [ax, ay] = xy(best.slice(0, 2)),
-      [bx, by] = xy(best.slice(2, 4)),
-      dx = bx - ax,
-      dy = by - ay,
-      L = Math.hypot(dx, dy),
-      ux = dx / L,
-      uy = dy / L,
-      tx = bx + 0.5 - ux * 0.12,
-      ty = by + 0.5 - uy * 0.12,
-      hx = tx - ux * 0.42,
-      hy = ty - uy * 0.42;
-    svg.innerHTML = `<g fill="#1f3bd6" stroke="#fff" stroke-width=".05" opacity=".9"><path d="M${ax + 0.5 - uy * 0.09 + ux * 0.2} ${ay + 0.5 + ux * 0.09 + uy * 0.2}L${hx - uy * 0.09} ${hy + ux * 0.09}L${hx - uy * 0.27} ${hy + ux * 0.27}L${tx} ${ty}L${hx + uy * 0.27} ${hy - ux * 0.27}L${hx + uy * 0.09} ${hy - ux * 0.09}L${ax + 0.5 + uy * 0.09 + ux * 0.2} ${ay + 0.5 - ux * 0.09 + uy * 0.2}Z"/></g>`;
+      [bx, by] = xy(best.slice(2, 4));
+    svg.innerHTML = `<g fill="#1f3bd6" stroke="#fff" stroke-width=".05" opacity=".9"><path d="${arrowPath([ax, ay], [bx, by])}"/></g>`;
   }
   const bd = $('badge');
   const badge =

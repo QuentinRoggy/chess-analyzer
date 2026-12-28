@@ -1,5 +1,7 @@
 // La voix du correcteur : remarques manuscrites et grades. Sans DOM.
 // Règle : on rit avec le joueur, jamais de sa personne. Une remarque n'affirme rien de faux sur la position.
+import { accuracy } from './judge.js';
+
 const LINES = {
   me: {
     queen: ['Adieu, madame.', 'La dame a été prévenue trop tard.', 'Sans la dame, on voyage plus léger.'],
@@ -46,4 +48,9 @@ const GRADES = [
 export function grade(accuracy, blots) {
   const a = blots ? Math.min(accuracy, 94) : accuracy;
   return GRADES.find(([min]) => a >= min).slice(1);
+}
+/** Grade d'après les coups jugés du joueur, ou null si la partie est trop courte. */
+export function gradeOf(marks) {
+  if (marks.length < 5) return null;
+  return grade(accuracy(marks), marks.filter(m => m.k === 'miss' || m.k === 'blun').length);
 }
