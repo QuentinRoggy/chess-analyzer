@@ -41,6 +41,12 @@ export function drawBoard(from) {
     }
   $('squares').replaceChildren(...sqs);
   $('pieces').replaceChildren(...ps);
+  // À la dernière position, le roi du perdant se couche.
+  const loser = i === g.moves.length && { '1-0': 'b', '0-1': 'w' }[g.result];
+  if (loser && S.fun) {
+    const king = c.findPiece({ type: 'k', color: loser })[0];
+    ps.find(s => s.dataset.sq === king)?.classList.add('fallen');
+  }
   const mv = from === i - 1 ? m : from === i + 1 ? g.moves[i] : null;
   if (mv && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
     const slide = (a, b) => {

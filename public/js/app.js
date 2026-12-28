@@ -5,6 +5,7 @@ import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
 import { evaluate, stopEngines } from './engine.js';
 import { estimateRating, judge, KIND, VAL, winning } from './judge.js';
 import { loadBook, opening } from './book.js';
+import { grade as patzerGrade, remark } from './humour.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
 import { drawBoard, drawPlayers } from './board.js';
 
@@ -294,32 +295,51 @@ function say() {
     const mineGame = isMine(g),
       o = outcome(g),
       h = { w: 'Tu as gagné', l: 'Tu as perdu', d: 'Partie nulle', x: 'Partie importée' }[o];
-    box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
-    if (S.book.name) p(S.book.name, 'ln');
-    if (S.busy) p('Stockfish relit la partie. Les annotations arrivent au fur et à mesure.');
-    else if (!S.marks.length)
+    if (!S.user && g.id === EXAMPLE.id && !S.busy && !S.marks.length) {
+      const t = el('h2', '', 'patzer');
+      t.append(el('small', '', ', nom masculin'));
+      box.append(t);
       p(
-        S.user
-          ? "Lance l'analyse pour voir où la partie s'est jouée."
-          : "Voici une partie d'exemple. Entre ton pseudo chess.com en haut pour retrouver les tiennes, ou importe un PGN.",
+        "Joueur d'échecs qui gaffe avec conviction. Entre ton pseudo chess.com pour savoir si tu en es un, ou importe un PGN.",
       );
+      p("En attendant, voici une partie de Paul Morphy, qui n'en était pas un.", 'ln');
+      return;
+    }
+    box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
+    if (S.busy)
+      p(
+        S.fun
+          ? "Stockfish relit la partie. On l'entend soupirer."
+          : 'Stockfish relit la partie. Les annotations arrivent au fur et à mesure.',
+      );
+    else if (!S.marks.length) p("Lance l'analyse pour voir où la partie s'est jouée.");
     else {
+      const me = meBlack(g) ? 'b' : 'w',
+        ms = g.moves.map((m, j) => m.color === me && S.marks[j + 1]).filter(Boolean),
+        missed = ms.filter(m => m.k === 'miss').length;
+      if (S.fun && mineGame && ms.length >= 5) {
+        const [title, text] = patzerGrade(accuracy(ms), missed + ms.filter(m => m.k === 'blun').length),
+          e = p('', 'pen grade');
+        e.append(el('b', '', title), ' ' + text);
+      }
       const turn = S.marks.reduce((b, m, j) => (isFault(j) && m.loss > (S.marks[b]?.loss ?? 0) ? j : b), 0);
       if (!turn) p("Aucune faute notable, d'un côté comme de l'autre.");
       else {
-        const e = p('Le tournant : '),
+        const e = p((S.book.name ? S.book.name + '. ' : '') + 'Le tournant : '),
           b = el('button', '', `${num(turn)} ${san(g.moves[turn - 1].san)}`);
         b.onclick = () => go(turn);
         const black = g.moves[turn - 1].color === 'b',
           mine = mineGame && black === meBlack(g);
         e.append(
           b,
-          mine ? ', ta faute la plus coûteuse.' : `, la plus grosse faute de ${(black ? g.black : g.white).name}.`,
+          (mine ? ', ta faute la plus coûteuse.' : `, la plus grosse faute de ${(black ? g.black : g.white).name}.`) +
+            (mineGame && missed
+              ? missed > 1
+                ? ` Tu as manqué ${missed} occasions.`
+                : ' Tu as manqué une occasion.'
+              : ''),
         );
       }
-      const me = meBlack(g) ? 'b' : 'w',
-        missed = g.moves.filter((m, j) => m.color === me && S.marks[j + 1]?.k === 'miss').length;
-      if (mineGame && missed) p(missed > 1 ? `Tu as manqué ${missed} occasions.` : 'Tu as manqué une occasion.');
     }
     return;
   }
@@ -335,6 +355,19 @@ function say() {
   }
   const bl = line(i - 1),
     best = bl[0] && san(bl[0].san);
+  if (S.fun && isMine(g)) {
+    const mine = (m.color === 'b') === meBlack(g),
+      reply = line(i, 1)[0],
+      note = remark({
+        kind: k.k,
+        mine,
+        ply: i,
+        queenLost: isFault(i) && reply?.captured === 'q' && m.captured !== 'q',
+        mateMissed: k.k === 'miss' && k.had,
+        mates: m.san.endsWith('#'),
+      });
+    if (note) p(note, 'pen');
+  }
   if (isFault(i)) {
     const e = S.evals[i],
       s = m.color === 'w' ? 1 : -1,
@@ -386,6 +419,7 @@ function drawMoves() {
   btns = [...$('moves').querySelectorAll('button')];
 }
 let btns = [];
+const accuracy = ms => Math.round(ms.reduce((t, m) => t + m.acc, 0) / ms.length);
 function tab(name) {
   for (const [id, box] of [
     ['tabReport', 'report'],
@@ -407,9 +441,7 @@ function drawReport() {
       tr.append(th, ...cells);
       return tr;
     };
-  const acc = sides.map(ms =>
-    el('td', '', ms.length ? Math.round(ms.reduce((t, m) => t + m.acc, 0) / ms.length) + ' %' : '–'),
-  );
+  const acc = sides.map(ms => el('td', '', ms.length ? accuracy(ms) + ' %' : '–'));
   const elo = sides.map((ms, i) =>
     el('td', '', estimateRating(ms, +(i ? g.black : g.white).rating || +(i ? g.white : g.black).rating || 0) ?? '–'),
   );
@@ -702,6 +734,15 @@ addEventListener('keydown', e => {
   }
 });
 $('go').onclick = analyse;
+$('fun').checked = S.fun;
+$('fun').onchange = e => {
+  S.fun = e.target.checked;
+  store.set('fun', S.fun);
+  document.body.classList.toggle('serious', !S.fun);
+  drawBoard();
+  say();
+};
+document.body.classList.toggle('serious', !S.fun);
 $('fr').checked = S.fr;
 $('fr').onchange = e => {
   S.fr = e.target.checked;

@@ -12,7 +12,7 @@ createServer(async (req, res) => {
   const api = /^\/api\/(player\/[\w-]{1,50}\/games\/(?:archives|\d{4}\/\d{2}))$/.exec(pathname);
   try {
     if (api) {
-      const r = await fetch(API + api[1], { headers: { 'User-Agent': `Debrief-dev/1.0 (username: ${process.env.CHESS_USER ?? 'inconnu'})` } });
+      const r = await fetch(API + api[1], { headers: { 'User-Agent': `Patzer-dev/1.0 (username: ${process.env.CHESS_USER ?? 'inconnu'})` } });
       res.writeHead(r.status, { 'Content-Type': 'application/json' }).end(Buffer.from(await r.arrayBuffer()));
       return;
     }

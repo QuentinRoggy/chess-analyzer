@@ -1,6 +1,10 @@
-# Débrief
+# Patzer
+
+> **patzer**, n. m. : joueur d'échecs qui gaffe avec conviction.
 
 Analyse tes parties chess.com avec Stockfish, directement dans le navigateur : précision, niveau estimé, bilan des coups (brillants, théorie, erreurs, occasions manquées, gaffes…) et meilleur coup à chaque faute.
+
+Un correcteur au feutre rouge commente les gaffes et décerne un grade de patzer. Les remarques sont dans `public/js/humour.js`, et chacun peut les désactiver.
 
 Site indépendant, non affilié à chess.com.
 
@@ -23,6 +27,7 @@ interface + Stockfish  ──────►  fichiers de public/
 | `public/js/view.js` | Notation et textes communs |
 | `public/js/judge.js` | Classement des coups et précision |
 | `public/js/book.js` | Ouvertures connues |
+| `public/js/humour.js` | Remarques et grades |
 | `public/js/engine.js` | Pilotage de Stockfish |
 | `public/js/pgn.js` | Lecture des PGN, notation française ou anglaise |
 | `public/js/chesscom.js` | Récupération des parties |
@@ -37,12 +42,14 @@ CHESS_USER=ton_pseudo npm run dev   # http://localhost:8080
 npm test
 ```
 
+Le dossier `/var/www/debrief` et le fichier `debrief.conf` portent le premier nom du projet, gardé pour ne pas casser l'installation existante.
+
 ## Installer sur un VPS (Ubuntu ou Debian)
 
 **1. Vérifier que chess.com accepte ton VPS.** La commande doit afficher `200`.
 
 ```
-curl -s -o /dev/null -w "%{http_code}\n" -A "Debrief/1.0 (username: TON_PSEUDO)" https://api.chess.com/pub/player/erik/games/archives
+curl -s -o /dev/null -w "%{http_code}\n" -A "Patzer/1.0 (username: TON_PSEUDO)" https://api.chess.com/pub/player/erik/games/archives
 ```
 
 **2. Faire pointer ton domaine** vers l'adresse IP du VPS (enregistrement DNS de type A).
