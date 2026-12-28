@@ -181,3 +181,13 @@ for (const colorScheme of ['light', 'dark'])
     await expect(page.locator('#say')).toContainText('3 sur 3');
     await shot('fin');
   });
+
+test('rien à revoir : le message tient dans son cadre et mène à une partie', async ({ page }) => {
+  await open(page, '/revision/');
+  await expect(page.locator('#say')).toContainText("Rien à revoir aujourd'hui");
+  const [sheet, say] = await Promise.all(['.sheet', '#say'].map(s => page.locator(s).boundingBox()));
+  expect(say.y).toBeGreaterThanOrEqual(sheet.y);
+  expect(say.y + say.height).toBeLessThanOrEqual(sheet.y + sheet.height);
+  await page.getByRole('link', { name: 'Analyser une partie' }).click();
+  await expect(page.locator('#pickText')).toContainText('Etourdi');
+});
