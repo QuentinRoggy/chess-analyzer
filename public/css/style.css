@@ -1139,6 +1139,63 @@ textarea {
   text-decoration: none;
 }
 
+/* Accueil : rien d'autre que l'échiquier et de quoi commencer */
+body:not(.welcome) .hello,
+.welcome :is(#who, .bar, .nav, .tabs, #moves, #report, .foot) {
+  display: none;
+}
+.welcome .sheet {
+  padding: 24px 28px;
+  overflow: auto;
+}
+#say .hello p {
+  text-wrap: pretty;
+}
+#say .hello h2 {
+  max-width: 24ch;
+  margin-bottom: 10px;
+  text-wrap: balance;
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+#say .hello h3 {
+  margin: 20px 0 6px;
+}
+.hello ul {
+  margin: 0 0 18px;
+  padding-left: 20px;
+}
+.hello li {
+  margin-bottom: 4px;
+}
+#hello {
+  margin-top: 16px;
+}
+#hello label {
+  font-weight: 700;
+}
+#hello div {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+#first {
+  flex: 1;
+  height: 50px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: none;
+  font-size: 17px;
+}
+#say #enter {
+  flex: none;
+  min-height: 50px;
+  padding: 0 18px;
+  text-decoration: none;
+}
+
 /* Entraînement */
 .sheet h3 {
   margin: 0 0 6px;
@@ -1564,6 +1621,13 @@ h1 .pen {
     padding: 12px 14px 4px;
     border-radius: 0;
     gap: 10px;
+  }
+  .welcome {
+    padding-bottom: 24px;
+  }
+  .welcome .sheet {
+    order: -1;
+    padding: 18px 14px;
   }
   #say {
     min-height: 84px;

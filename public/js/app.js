@@ -24,6 +24,47 @@ const EXAMPLE = fromPgn(`[White "Paul Morphy"]
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+/* ---------- Accueil : ni pseudo ni partie importée ---------- */
+let welcome = !S.user && !store.get('imported', []).length;
+function closeWelcome() {
+  welcome = false;
+  document.body.classList.remove('welcome');
+}
+const cleanName = text =>
+  text
+    .trim()
+    .replace(/^.*\/member\//, '')
+    .replace(/^@/, '');
+document.body.classList.toggle('welcome', welcome);
+$('hello').onsubmit = async e => {
+  e.preventDefault();
+  const user = cleanName($('first').value),
+    b = $('enter');
+  if (!user) return $('first').focus();
+  S.user = user;
+  b.disabled = true;
+  b.textContent = 'Chargement…';
+  const found = await loadUser();
+  b.disabled = false;
+  b.textContent = 'Voir mes parties';
+  if (found === undefined) return; // un autre pseudo a été demandé entre-temps
+  if (!found) {
+    S.user = '';
+    $('first').focus();
+    return;
+  }
+  store.set('user', user);
+  $('user').value = user;
+  document.body.classList.add('known');
+};
+$('example').onclick = () => {
+  closeWelcome();
+  select(EXAMPLE);
+  if (!S.marks.length) analyse();
+  scrollTo({ top: 0 });
+};
+$('helloImport').onclick = openImport;
+
 /* ---------- Chargement des parties ---------- */
 function addGames(list) {
   const seen = new Set(S.games.map(g => g.id));
@@ -31,6 +72,7 @@ function addGames(list) {
   S.games.sort((a, b) => b.date - a.date);
 }
 let loadId = 0;
+/** Renvoie vrai si des parties ont été trouvées, rien si une autre demande a pris la suite. */
 async function loadUser() {
   const id = ++loadId,
     user = S.user,
@@ -60,7 +102,11 @@ async function loadUser() {
   $('load').textContent = 'Actualiser';
   addGames(fresh);
   fillList();
-  if (fresh.length && !S.busy) select(S.games[0]);
+  if (fresh.length && !S.busy) {
+    closeWelcome();
+    select(S.games[0]);
+  }
+  return fresh.length > 0;
 }
 async function loadOlder() {
   const b = $('older'),
@@ -296,6 +342,7 @@ function say() {
   const box = $('say'),
     i = S.ply,
     g = S.game;
+  if (welcome) return; // le texte d'accueil est dans la page
   if (g && S.vari) return sayVariation(box);
   box.replaceChildren();
   if (!g) return;
@@ -308,16 +355,6 @@ function say() {
     const mineGame = isMine(g),
       o = outcome(g),
       h = { w: 'Tu as gagné', l: 'Tu as perdu', d: 'Partie nulle', x: 'Partie importée' }[o];
-    if (!S.user && g.id === EXAMPLE.id && !S.busy && !S.marks.length) {
-      const t = el('h2', '', 'patzer');
-      t.append(el('small', '', ', nom masculin'));
-      box.append(t);
-      p(
-        "Joueur d'échecs qui gaffe avec conviction. Entre ton pseudo chess.com pour savoir si tu en es un, ou importe un PGN.",
-      );
-      p("En attendant, voici une partie de Paul Morphy, qui n'en était pas un.", 'ln');
-      return;
-    }
     box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
     const mistakes = mineGame && !S.busy && S.marks.length ? ofGame(agenda(), g.id).length : 0;
     if (mistakes) {
@@ -682,6 +719,7 @@ function importText(text) {
       .filter((p, i, a) => a.indexOf(p) === i)
       .slice(0, 30),
   );
+  closeWelcome();
   note(list.length > 1 ? `${list.length} parties importées.` : '');
   select(S.games.find(g => g.id === list[0].id));
   fillList();
@@ -764,6 +802,7 @@ initInput({ movesFrom, play: tryMove });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || e.target.closest('input,textarea,#pop')) return;
   if (e.key === 'Escape' && S.vari) return leave();
+  if (welcome) return;
   const a = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last', f: 'flip', n: 'fault' }[e.key];
   if (a) {
     e.preventDefault();
@@ -829,10 +868,7 @@ $('user').value = S.user;
 const local = () => addGames([...store.get('imported', []).map(fromPgn), EXAMPLE]);
 $('who').onsubmit = e => {
   e.preventDefault();
-  const u = $('user')
-    .value.trim()
-    .replace(/^.*\/member\//, '')
-    .replace(/^@/, '');
+  const u = cleanName($('user').value);
   if (!u) return $('user').focus();
   if (u !== S.user) {
     if (S.busy) cancel();
@@ -870,5 +906,6 @@ loadBook().then(() => {
 local();
 fillList();
 select(S.games[0]);
+if (welcome) go(S.game.moves.length); // la partie d'exemple, sur son mat
 if (S.user) loadUser();
-else if (!touch) $('user').focus({ preventScroll: true });
+else if (!touch) $(welcome ? 'first' : 'user').focus({ preventScroll: true });

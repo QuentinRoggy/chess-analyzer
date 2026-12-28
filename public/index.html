@@ -119,7 +119,38 @@
       </section>
 
       <section class="sheet" aria-label="Feuille de partie">
-        <div id="say" aria-live="polite"></div>
+        <div id="say" aria-live="polite">
+          <div class="hello">
+            <h2>Tes parties d'échecs, corrigées au feutre rouge</h2>
+            <p>Stockfish relit tes parties chess.com, entoure tes gaffes et t'explique ce qu'il fallait jouer.</p>
+            <form id="hello">
+              <label for="first">Ton pseudo chess.com</label>
+              <div>
+                <input id="first" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" /><button
+                  class="main"
+                  id="enter"
+                >
+                  Voir mes parties
+                </button>
+              </div>
+              <p class="ln">Gratuit, sans inscription.</p>
+            </form>
+            <h3>Pas de compte chess.com ?</h3>
+            <p class="acts">
+              <button id="example">Voir un exemple corrigé</button><button id="helloImport">Importer un PGN</button>
+            </p>
+            <h3>Ce que tu y trouveras</h3>
+            <ul>
+              <li>Le tournant de chaque partie, et la raison de chaque faute.</li>
+              <li>Un bilan : précision, niveau estimé, coups brillants et gaffes.</li>
+              <li>De quoi rejouer tes fautes et travailler tes ouvertures contre Stockfish.</li>
+            </ul>
+            <p class="ln"><b>patzer</b>, nom masculin : joueur d'échecs qui gaffe avec conviction.</p>
+            <p class="ln">
+              Sur l'échiquier, une partie de Paul Morphy, qui n'en était pas un : mat en 17 coups, Paris, 1858.
+            </p>
+          </div>
+        </div>
         <div id="curve" hidden>
           <svg id="area" preserveAspectRatio="none" aria-hidden="true"></svg>
           <div id="dots"></div>

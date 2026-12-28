@@ -150,6 +150,9 @@ test('stockage interdit : le site marche, sans révision', async ({ page }) => {
   await page.goto('/revision/');
   await expect(page.locator('#say')).toContainText("Rien à revoir aujourd'hui");
   await page.goto('/');
+  await page.locator('#first').fill('Testeur'); // rien n'est retenu : c'est toujours un premier passage
+  await page.locator('#enter').click();
+  await expect(page.locator('#pickText')).toContainText('Etourdi');
   await page.locator('[name=lv][value=fast]').check({ force: true });
   await analyse(page);
   await expect(page.locator('#report')).toBeVisible();

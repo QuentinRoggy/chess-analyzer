@@ -34,6 +34,27 @@ for (const path of ['/', '/entrainement/', '/revision/'])
       if (height > 500) expect(b.y + b.height).toBeLessThanOrEqual(height);
     });
 
+for (const [width, height] of SIZES)
+  test(`l'accueil tient en ${width} × ${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await open(page, '/', { user: null });
+    await expect(page.locator('#pieces svg')).not.toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      'débordement',
+    ).toBeLessThanOrEqual(0);
+    await expect(page.locator('.hello h2')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#first')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#enter')).toBeInViewport({ ratio: 1 });
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({
+        path: `test-results/captures/accueil-${info.project.name}-${width}-${colorScheme}.png`,
+        fullPage: true,
+      });
+    }
+  });
+
 // Captures jointes à chaque exécution, pour relire l'apparence dans la pull request.
 for (const colorScheme of ['light', 'dark'])
   test(`captures ${colorScheme}`, async ({ page }, info) => {

@@ -1,11 +1,68 @@
 import { analyse, expect, move, open, pickGame, pieces, test } from './helpers.js';
 
-test('premier passage : accueil, puis chargement des parties avec un pseudo', async ({ page }) => {
+const welcome = page => page.locator('.hello');
+const controls = ['#who', '#pick', '#level', '#go', '.nav', '#moves'];
+
+test("premier passage : l'accueil remplace les commandes, et un pseudo inconnu ne le ferme pas", async ({
+  page,
+}, info) => {
   await open(page, '/', { user: null });
   await expect(page.locator('#say')).toContainText('patzer, nom masculin');
-  await page.locator('#user').fill('inconnu');
-  await page.locator('#load').click();
+  await expect(welcome(page)).toBeVisible();
+  for (const c of controls) await expect(page.locator(c)).toBeHidden();
+  await page.locator('#first').fill('inconnu');
+  await page.locator('#enter').click();
   await expect(page.locator('#note')).toContainText("n'existe pas");
+  await expect(welcome(page)).toBeVisible();
+  await expect(page.locator('#first')).toHaveValue('inconnu');
+  await expect(page.locator('#enter')).toBeEnabled();
+  await expect(page.locator('#note')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: `test-results/captures/accueil-${info.project.name}-erreur.png` });
+  await page.reload();
+  await expect(welcome(page)).toBeVisible(); // le mauvais pseudo n'a pas été retenu
+});
+
+test('premier passage : un pseudo valide, au clavier, charge les parties et se retient', async ({ page }) => {
+  await open(page, '/', { user: null });
+  await page.locator('#first').fill('@Testeur');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pickText')).toContainText('Etourdi');
+  await expect(welcome(page)).toBeHidden();
+  await expect(page.locator('#go')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#pickText')).toContainText('Etourdi');
+  await expect(welcome(page)).toBeHidden();
+});
+
+test("premier passage : une panne de chess.com garde l'accueil", async ({ page }) => {
+  await page.route('**/api/**', r => r.fulfill({ status: 502, body: '' }));
+  await open(page, '/', { user: null });
+  await page.locator('#first').fill('Testeur');
+  await page.locator('#enter').click();
+  await expect(page.locator('#note')).toContainText('erreur 502');
+  await expect(welcome(page)).toBeVisible();
+  await expect(page.locator('#first')).toHaveValue('Testeur');
+});
+
+test("premier passage : l'exemple s'ouvre et s'analyse", async ({ page }) => {
+  await open(page, '/', { user: null });
+  await page.locator('#example').click();
+  await expect(welcome(page)).toBeHidden();
+  await expect(page.locator('#pickText')).toContainText('Paul Morphy');
+  await expect(page.locator('#goText')).toHaveText('Refaire', { timeout: 90_000 });
+  await expect(page.locator('#report')).toBeVisible();
+});
+
+test("premier passage : importer un PGN ferme l'accueil pour de bon", async ({ page }) => {
+  await open(page, '/', { user: null });
+  await page.locator('#helloImport').click();
+  await page.locator('#pgn').fill('1. e4 e5 2. Cf3 Cc6 3. Fb5');
+  await page.locator('#doImport').click();
+  await expect(welcome(page)).toBeHidden();
+  await expect(page.locator('#moves')).toContainText('Fb5');
+  await page.reload();
+  await expect(page.locator('#go')).toBeVisible();
+  await expect(welcome(page)).toBeHidden();
 });
 
 test('une partie analysée donne un bilan, des fautes expliquées et reste en mémoire', async ({ page }) => {
