@@ -3,9 +3,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
-concurrency: deploy-${{ github.ref }}
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,8 +19,8 @@ jobs:
       - run: npm test
   deploy:
     needs: test
-    # Inactif tant que la variable DEPLOY n'est pas à « oui » (voir README).
-    if: github.event_name == 'push' && vars.DEPLOY == 'oui'
+    # Lancement automatique sur chaque push/merge main, ou manuel depuis GitHub.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY == 'oui'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,4 +33,9 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -rtz --delete public/ "$TARGET:/var/www/debrief/"
+          rsync -rtzp --delete --chmod=D755,F644 public/ "$TARGET:/var/www/debrief/"
+      - name: Vérifier la version publiée
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 https://patzer.fr/ | cmp - public/index.html
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 https://patzer.fr/js/app.js | cmp - public/js/app.js
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 https://patzer.fr/api/player/erik/games/archives -o /dev/null

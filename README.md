@@ -76,18 +76,11 @@ Certbot modifie `/etc/nginx/conf.d/debrief.conf` : ne recopie pas le fichier du 
 
 ## Mettre à jour
 
-À la main : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`
+Automatiquement : le workflow GitHub Actions lance `npm test` sur les PR et les pushs vers `main`. Après un test réussi sur `main`, il copie `public/` sur le VPS puis compare le HTML et le JS publiés à ceux du commit. Un merge dans `main` déclenche le même déploiement. Il est aussi possible de le relancer depuis **Actions → Tests et mise en ligne → Run workflow** (branche `main`).
 
-Automatiquement, à chaque push sur `main` :
+Configuration du VPS de production : compte SSH dédié `deploy-patzer`, clé limitée par `rrsync -wo -absolute /var/www/debrief` et droits d'écriture sur ce dossier seulement. Secrets GitHub Actions `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` ; variable `DEPLOY=oui`. Les clés et la configuration nginx restent hors du dépôt. Désactiver les déploiements en passant `DEPLOY` à `non` ; les tests continuent de tourner.
 
-1. Sur le VPS, crée un utilisateur réservé au déploiement :
-   ```
-   sudo adduser --disabled-password --gecos "" deploy
-   sudo chown -R deploy: /var/www/debrief
-   ```
-2. Sur ton ordinateur, crée une clé (`ssh-keygen -t ed25519 -f debrief_deploy -N ""`) et ajoute `debrief_deploy.pub` à `/home/deploy/.ssh/authorized_keys` sur le VPS.
-3. Dans GitHub, Settings > Secrets and variables > Actions, ajoute les secrets `VPS_HOST`, `VPS_USER` (`deploy`), `VPS_SSH_KEY` (contenu de `debrief_deploy`) et `VPS_KNOWN_HOSTS` (résultat de `ssh-keyscan TON_VPS`).
-4. Au même endroit, onglet Variables, ajoute `DEPLOY` avec la valeur `oui`.
+À la main (en secours) : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`.
 
 ## Limites
 
