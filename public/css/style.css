@@ -931,6 +931,7 @@ textarea {
   transform-origin: left;
 }
 #say p.grade {
+  max-width: none;
   margin-top: 9px;
 }
 #say .grade b {
