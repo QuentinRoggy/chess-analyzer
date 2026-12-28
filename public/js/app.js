@@ -4,6 +4,7 @@ import { fromPgn, parseMoves, splitPgn } from './pgn.js';
 import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
 import { evaluate, stopEngines } from './engine.js';
 import { estimateRating, judge, KIND, winning } from './judge.js';
+import { averageTime, hasteText, timeText } from './clock.js';
 import { loadBook, opening } from './book.js';
 import { grade as patzerGrade, remark } from './humour.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
@@ -399,6 +400,10 @@ function say() {
               : ''),
         );
       }
+      const haste =
+        mineGame &&
+        hasteText(g.times.filter((_, j) => g.moves[j].color === me && isFault(j + 1) && S.marks[j + 1].k !== 'inacc'));
+      if (haste) p(haste);
     }
     return;
   }
@@ -438,6 +443,8 @@ function say() {
   else if (k.k === 'best') p(m.san.endsWith('#') ? 'Échec et mat.' : "C'est aussi le choix de Stockfish.");
   else if (best) p(`Stockfish préférait ${best}, avec peu de différence.`);
   if (!S.evals[i].over) p(`Évaluation : ${evalText(i)}`, 'ln');
+  const time = g.times[i - 1];
+  if (time != null && isFault(i) && isMine(g) && (m.color === 'b') === meBlack(g)) p(`Joué en ${timeText(time)}.`);
   if (!S.busy && bl[0] && bl[0].san !== m.san) {
     const acts = p('', 'acts'),
       see = el('button', 'main', 'Voir la suite'),
@@ -502,6 +509,8 @@ function drawReport() {
   const elo = sides.map((ms, i) =>
     el('td', '', estimateRating(ms, +(i ? g.black : g.white).rating || +(i ? g.white : g.black).rating || 0) ?? '–'),
   );
+  const pace = ['w', 'b'].map(c => averageTime(g.times.filter((_, i) => g.moves[i].color === c))),
+    paceCells = pace.map(t => el('td', '', t === null ? '–' : timeText(t)));
   const rows = Object.entries(KIND)
     .filter(([k]) => k !== 'only')
     .map(([k, [, , , plural, sign]]) => {
@@ -529,6 +538,7 @@ function drawReport() {
   $('tally').tBodies[0].replaceChildren(
     row('Précision', [acc[0], el('td'), acc[1]], 'big'),
     row('Niveau estimé', [elo[0], el('td'), elo[1]], 'big'),
+    ...(pace.some(t => t !== null) ? [row('Temps moyen par coup', [paceCells[0], el('td'), paceCells[1]], 'big')] : []),
     ...rows,
   );
 }

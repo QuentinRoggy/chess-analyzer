@@ -55,6 +55,15 @@ for (const [width, height] of SIZES)
     }
   });
 
+test('sur ordinateur, le tableau du bilan est visible sans défiler', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await open(page);
+  await analyse(page);
+  await expect(page.locator('#tally')).toContainText('Temps moyen par coup');
+  const height = id => page.locator(id).evaluate(e => e.offsetHeight);
+  expect(await height('#tally')).toBeLessThanOrEqual(await height('#report'));
+});
+
 // Captures jointes à chaque exécution, pour relire l'apparence dans la pull request.
 for (const colorScheme of ['light', 'dark'])
   test(`captures ${colorScheme}`, async ({ page }, info) => {
