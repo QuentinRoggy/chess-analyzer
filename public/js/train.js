@@ -8,7 +8,7 @@ import { loadBook, opening } from './book.js';
 import { fromPgn } from './pgn.js';
 import { remark } from './humour.js';
 import { replay, whyBad } from './explain.js';
-import { key, pickWeighted, readRepertoire, uciOf } from './repertoire.js';
+import { createRepertoire, inSlices, key, pickWeighted, pointsText, uciOf } from './repertoire.js';
 import { evalOf, moveNo, san } from './view.js';
 import { drawBoard, drawEval } from './board.js';
 import { initInput } from './input.js';
@@ -452,17 +452,35 @@ function setupPanel() {
     $(box).hidden = !items.length;
     $(box).lastElementChild.replaceChildren(...items);
   };
+  const load = (color, ucis) => {
+    T.color = color;
+    S.flip = color === 'b';
+    setLine(ucis);
+    show();
+    if (matchMedia('(max-width:860px)').matches) scrollTo({ top: 0 });
+  };
   const choice = (name, color, ucis, detail, act) => {
-    const b = button('', act, () => {
-      T.color = color;
-      S.flip = color === 'b';
-      setLine(ucis);
-      show();
-      if (matchMedia('(max-width:860px)').matches) scrollTo({ top: 0 });
-    });
+    const b = button('', act, () => load(color, ucis));
     b.append(el('i', color === 'w' ? '' : 'b'), el('b', '', name));
     if (detail) b.append(el('small', '', detail));
     return b;
+  };
+  /** Une ouverture jouée et, s'il existe, l'endroit où elle fait perdre le plus de points. */
+  const played = (o, i) => {
+    const b = choice(o.name, o.color, o.ucis, `${o.games} parties, ${o.won} gagnée${o.won > 1 ? 's' : ''}`, 'o' + i);
+    if (!o.weak) return b;
+    const { ucis, games, points, before } = o.weak,
+      after = `${moveNo(before)} ${san(o.weak.san)}`,
+      row = el('div', 'played'),
+      weak = el('p', 'weak'),
+      go = button("S'entraîner là", 'w' + i, () => {
+        T.foe = 'mine';
+        load(o.color, ucis);
+      });
+    go.setAttribute('aria-label', `S'entraîner là : ${o.name}, après ${after}`);
+    weak.append(el('span', '', `Point faible : après ${after}, ${pointsText(points)} sur ${games} parties.`), go);
+    row.append(b, weak);
+    return row;
   };
   list(
     'kept',
@@ -485,9 +503,7 @@ function setupPanel() {
     T.rep.openings
       .filter(o => o.games > 1)
       .slice(0, 6)
-      .map((o, i) =>
-        choice(o.name, o.color, o.ucis, `${o.games} parties, ${o.won} gagnée${o.won > 1 ? 's' : ''}`, 'o' + i),
-      ),
+      .map(played),
   );
   list(
     'classics',
@@ -613,22 +629,24 @@ function stopDemo() {
 /* ---------- Mes parties ---------- */
 async function loadGames() {
   const local = store.get('imported', []).map(fromPgn);
-  let games = local;
-  const read = () => {
-    T.rep = readRepertoire(games, S.user, opening);
-    if (T.phase === 'setup') show.light();
-  };
+  let count = 0;
   await loadBook();
   show.light();
   if (!S.user) return;
   T.loading = true;
-  read();
+  const rep = createRepertoire(S.user, opening);
+  const read = async games => {
+    count += games.length;
+    await inSlices(games, rep.add);
+    T.rep = { replies: rep.replies, openings: rep.openings() };
+    if (T.phase === 'setup') show.light();
+  };
+  await read(local);
   try {
     const months = (await fetchMonths(S.user)).slice(-6).reverse();
     for (const m of months) {
-      if (games.length >= 300) break;
-      games = [...games, ...(await fetchMonth(S.user, m))];
-      read();
+      if (count >= 300) break;
+      await read(await fetchMonth(S.user, m));
     }
   } catch {
     /* on garde ce qui a pu être lu */

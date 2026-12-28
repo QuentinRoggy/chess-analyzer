@@ -33,3 +33,7 @@ Les tests utilisent Stockfish et un faux chess.com. Les évaluations varient un 
 ## 8. Révision des fautes
 
 Les fautes reviennent après 1, 3, 7, 16 et 35 jours. Ce sont des valeurs usuelles de répétition espacée, choisies sans mesure sur nos joueurs. Cinq positions par jour au plus, pour que la séance reste courte. La séance proposée juste après l'analyse ne compte pas dans le calendrier : retrouver un coup qu'on vient de voir ne prouve pas qu'on l'a retenu. Rejouer le coup de la partie est toujours un échec, même si ce calcul-ci est plus indulgent que l'analyse.
+
+## 9. Point faible d'une ouverture
+
+C'est un constat sur les résultats, pas un avis du moteur : la position, juste après un coup adverse, où le joueur perd le plus de points par rapport au reste de l'ouverture. Il faut au moins 4 parties, un score de 40 % au plus et 15 points d'écart. Ces seuils sont choisis, pas mesurés : quelques parties peuvent relever du hasard, c'est pourquoi le nombre de parties est toujours affiché. Les parties sans résultat ne comptent pas.

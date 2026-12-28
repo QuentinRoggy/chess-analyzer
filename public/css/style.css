@@ -1288,6 +1288,30 @@ textarea {
   color: var(--soft);
   font-size: 14px;
 }
+.played {
+  grid-column: 1 / -1;
+}
+.weak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0;
+  padding: 2px 0 6px 33px;
+  font-size: 15px;
+}
+.weak span {
+  flex: 1 1 200px;
+}
+.choices .weak button {
+  width: auto;
+  min-height: 40px;
+  background: none;
+  padding: 6px 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .keep {
   display: flex;
   gap: 2px;

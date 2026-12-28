@@ -12,6 +12,14 @@ const GAMES = [
   ['Carla', 'b', '1-0', '1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6'],
   ['Denis', 'b', '0-1', '1. e4 e6 2. Nf3 d5 3. exd5 exd5 4. d4 Nf6'],
   ['Elsa', 'b', '1/2-1/2', '1. e4 e6 2. d4 d5 3. Nc3 Bb4'],
+  // Point faible de la française : 10 parties à 50 %, dont 5 à 20 % après 3. e5.
+  ['Fanny', 'b', '1-0', '1. e4 e6 2. d4 d5 3. e5 c5 4. Nf3 Nc6'],
+  ['Gaston', 'b', '0-1', '1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Qb6'],
+  ['Hector', 'b', '1-0', '1. e4 e6 2. d4 d5 3. e5 Ne7 4. Nf3 c5'],
+  ['Irma', 'b', '1-0', '1. e4 e6 2. d4 d5 3. e5 c5 4. dxc5 Bxc5'],
+  ['Jules', 'b', '0-1', '1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3 Nf6'],
+  ['Karim', 'b', '0-1', '1. e4 e6 2. d4 d5 3. Nd2 c5 4. c3 Nc6'],
+  ['Lola', 'b', '1/2-1/2', '1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Be7'],
 ];
 const start = Date.UTC(2026, 11, 20, 18) / 1000;
 const games = GAMES.map(([foe, color, result, moves], i) => {
