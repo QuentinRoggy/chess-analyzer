@@ -23,6 +23,9 @@ interface + Stockfish  ──────►  fichiers de public/
 | Fichier | Rôle |
 |---|---|
 | `public/js/app.js` | Interface : menu, analyse, feuille de partie, import |
+| `public/entrainement/`, `public/js/train.js` | Entraînement : jouer une position avec un avis après chaque coup |
+| `public/js/repertoire.js` | Ouvertures et réponses adverses lues dans tes parties |
+| `public/js/explain.js` | Pourquoi un coup est mauvais |
 | `public/js/board.js` | Échiquier, flèche, jauge |
 | `public/js/view.js` | Notation et textes communs |
 | `public/js/judge.js` | Classement des coups et précision |

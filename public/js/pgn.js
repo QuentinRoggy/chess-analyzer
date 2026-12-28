@@ -3,7 +3,8 @@ import { Chess } from '../vendor/chess-1.4.0.js';
 
 export const header = (pgn, k) => pgn.match(new RegExp(`\\[${k} "([^"]*)"\\]`))?.[1] ?? '';
 
-export function parseMoves(pgn) {
+/** Lit les coups d'un PGN ; `max` limite leur nombre. */
+export function parseMoves(pgn, max = Infinity) {
   const fen = header(pgn, 'FEN');
   let t = pgn
     .replace(/^\s*\[.*\]\s*$/gm, ' ')
@@ -25,7 +26,7 @@ export function parseMoves(pgn) {
   const c = fen ? new Chess(fen) : new Chess();
   const fens = [c.fen()],
     moves = [];
-  for (const w of words) {
+  for (const w of words.slice(0, max)) {
     let m = null;
     try {
       m = c.move(w.replace(/[!?]+$/, ''));
