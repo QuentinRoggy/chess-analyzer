@@ -6,24 +6,33 @@ export const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// Reprend les réglages et analyses enregistrés sous l'ancien nom du site.
+try {
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith('debrief.'))) {
+    localStorage.setItem(k.replace('debrief.', 'patzer.'), localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch {
+  /* stockage indisponible */
+}
 export const store = {
   get(k, d) {
     try {
-      return JSON.parse(localStorage.getItem('debrief.' + k)) ?? d;
+      return JSON.parse(localStorage.getItem('patzer.' + k)) ?? d;
     } catch {
       return d;
     }
   },
   set(k, v) {
     try {
-      localStorage.setItem('debrief.' + k, JSON.stringify(v));
+      localStorage.setItem('patzer.' + k, JSON.stringify(v));
     } catch {
       /* stockage indisponible */
     }
   },
   del(k) {
     try {
-      localStorage.removeItem('debrief.' + k);
+      localStorage.removeItem('patzer.' + k);
     } catch {
       /* stockage indisponible */
     }
@@ -33,6 +42,7 @@ export const S = {
   user: store.get('user', ''),
   level: store.get('level', 'normal'),
   fr: store.get('fr', true),
+  fun: store.get('fun', true),
   games: [],
   archives: [],
   game: null,

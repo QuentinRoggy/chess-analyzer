@@ -1,7 +1,12 @@
 @font-face {
   font-family: Familjen;
-  src: url(../vendor/familjen-grotesk.woff2) format("woff2");
+  src: url(../vendor/familjen-grotesk.woff2) format('woff2');
   font-weight: 400 700;
+}
+@font-face {
+  font-family: Grace;
+  src: url(../vendor/covered-by-your-grace.woff2) format('woff2');
+  font-display: swap;
 }
 :root {
   color-scheme: light dark;
@@ -228,7 +233,7 @@ h1 {
 #games li.on {
   background: var(--tint);
 }
-#games li[aria-selected="true"] b {
+#games li[aria-selected='true'] b {
   text-decoration: underline;
 }
 #games .done {
@@ -733,7 +738,7 @@ textarea {
   width: 100%;
 }
 .drag::after {
-  content: "Dépose ton fichier PGN";
+  content: 'Dépose ton fichier PGN';
   position: fixed;
   inset: 12px;
   border: 4px dashed var(--ink);
@@ -839,7 +844,7 @@ textarea {
   border-radius: 6px 6px 0 0;
   color: var(--soft);
 }
-.tabs button[aria-selected="true"] {
+.tabs button[aria-selected='true'] {
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -912,6 +917,67 @@ textarea {
   margin: 8px 0;
 }
 
+/* La voix du correcteur, au feutre rouge */
+.pen {
+  font-family: Grace, cursive;
+  color: var(--red);
+  letter-spacing: 0;
+}
+#say p.pen {
+  font-size: 25px;
+  line-height: 1.05;
+  margin: 2px 0 6px;
+  transform: rotate(-1deg);
+  transform-origin: left;
+}
+#say p.grade {
+  max-width: none;
+  margin-top: 9px;
+}
+#say .grade b {
+  position: relative;
+  font-weight: 400;
+  font-size: 30px;
+  padding: 0 6px 1px;
+  margin-left: -6px;
+  border: 2px solid;
+  border-radius: 48% 52% 55% 45% / 60% 48% 52% 40%;
+  white-space: nowrap;
+}
+#say h2 small {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--soft);
+}
+h1 {
+  white-space: nowrap;
+}
+h1 .pen {
+  display: inline-block;
+  font-size: 1.15em;
+  line-height: 0.7;
+  margin-left: 3px;
+  transform: rotate(8deg) translateY(-3px);
+}
+.serious h1 .pen {
+  display: none;
+}
+#pieces .fallen {
+  transform: rotate(90deg);
+  animation: fall 0.55s 0.25s cubic-bezier(0.5, 0, 0.8, 0.6) both;
+}
+@keyframes fall {
+  from {
+    transform: none;
+  }
+  80% {
+    transform: rotate(96deg);
+  }
+  to {
+    transform: rotate(90deg);
+  }
+}
+
 /* Bilan entier visible sans défiler sur ordinateur */
 @media (min-width: 861px) and (min-height: 501px) {
   #tally th,
@@ -924,6 +990,9 @@ textarea {
   #tally button {
     min-height: 25px;
     font-size: 16px;
+  }
+  #curve {
+    height: 70px;
   }
   .ic {
     width: 20px;
@@ -1079,8 +1148,8 @@ textarea {
   }
 }
 @media (max-width: 480px) {
-  .nav [data-go="first"],
-  .nav [data-go="last"] {
+  .nav [data-go='first'],
+  .nav [data-go='last'] {
     display: none;
   }
 }
@@ -1155,8 +1224,8 @@ textarea {
     flex: 2 1 96px;
     font-size: 14px;
   }
-  .nav [data-go="first"],
-  .nav [data-go="last"] {
+  .nav [data-go='first'],
+  .nav [data-go='last'] {
     display: none;
   }
   .sheet {

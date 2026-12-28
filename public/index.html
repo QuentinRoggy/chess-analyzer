@@ -3,23 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover" />
-    <title>Débrief, analyse tes parties d'échecs</title>
+    <title>Patzer, l'autopsie de tes parties d'échecs</title>
     <meta
       name="description"
-      content="Retrouve tes parties chess.com et analyse-les avec Stockfish, gratuitement et sans inscription."
+      content="Retrouve tes parties chess.com, laisse Stockfish entourer tes gaffes en rouge et découvre ton grade de patzer. Gratuit, sans inscription."
     />
     <!-- Code source : https://github.com/QuentinRoggy/chess-analyzer (GPL-3.0) -->
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f3dc6b'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23c8202f' stroke-width='3' transform='rotate(-12 16 16)'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="preload" href="vendor/covered-by-your-grace.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="vendor/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" src="js/app.js"></script>
   </head>
   <body>
     <header class="top">
-      <h1>Débrief</h1>
+      <h1>Patzer<span class="pen" aria-hidden="true">?!</span></h1>
       <form id="who">
         <label for="user">Parties de</label>
         <input
@@ -143,6 +141,7 @@
         <div id="moves" role="tabpanel" aria-labelledby="tabMoves"></div>
         <div class="foot">
           <label><input type="checkbox" id="fr" /> Notation française (R D T F C)</label
+          ><label><input type="checkbox" id="fun" /> Remarques du correcteur</label
           ><a id="link" target="_blank" rel="noopener" hidden>Voir sur chess.com</a>
         </div>
       </section>
