@@ -32,7 +32,7 @@ class Engine {
     this.worker.postMessage(cmd);
   }
   /** Renvoie { cp | mate, pv, alt } du point de vue des Blancs ; alt est l'évaluation du deuxième choix. */
-  eval(fen, { depth, ms }) {
+  eval(fen, { depth, ms }, onInfo) {
     const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
     return new Promise((ok, ko) => {
       let r = { cp: 0, pv: [] },
@@ -42,7 +42,10 @@ class Engine {
         const m = /^info .*\bscore (cp|mate) (-?\d+).*? pv (.+)$/.exec(l);
         if (m && !/bound/.test(l)) {
           if (/ multipv 2 /.test(l)) alt = { [m[1]]: m[2] * sign };
-          else r = { [m[1]]: m[2] * sign, pv: m[3].trim().split(' ').slice(0, 6) };
+          else {
+            r = { [m[1]]: m[2] * sign, pv: m[3].trim().split(' ').slice(0, 10) };
+            if (onInfo && +/ depth (\d+)/.exec(l)[1] >= 8) onInfo({ ...r, alt });
+          }
         } else if (l.startsWith('bestmove')) {
           this.line = null;
           ok({ ...r, alt });
@@ -76,4 +79,34 @@ export async function evaluate(fens, level, onEval, active) {
       }
     }),
   );
+}
+
+/* Un moteur à part répond en direct pendant l'exploration ; seule la dernière demande compte. */
+let live = null,
+  token = 0,
+  queue = Promise.resolve();
+export function stopLive() {
+  token++;
+  live?.send('stop');
+}
+/** Évalue une position ; renvoie null si une demande plus récente l'a remplacée. */
+export function evaluateLive(fen, onInfo) {
+  stopLive();
+  const id = token;
+  const job = queue.then(async () => {
+    if (id !== token) return null;
+    live ??= new Engine();
+    try {
+      await live.ready;
+      if (id !== token) return null;
+      const r = await live.eval(fen, { depth: 20, ms: 1800 }, r => id === token && onInfo(r));
+      return id === token ? r : null;
+    } catch (e) {
+      live?.worker.terminate();
+      live = null;
+      throw e;
+    }
+  });
+  queue = job.catch(() => {});
+  return job;
 }

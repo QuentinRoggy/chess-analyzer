@@ -28,6 +28,8 @@ interface + Stockfish  ──────►  fichiers de public/
 | `public/js/judge.js` | Classement des coups et précision |
 | `public/js/book.js` | Ouvertures connues |
 | `public/js/humour.js` | Remarques et grades |
+| `public/js/explore.js`, `variation.js` | Variantes : essayer d'autres coups, réponse en direct |
+| `public/js/input.js` | Déplacement des pièces |
 | `public/js/engine.js` | Pilotage de Stockfish |
 | `public/js/pgn.js` | Lecture des PGN, notation française ou anglaise |
 | `public/js/chesscom.js` | Récupération des parties |

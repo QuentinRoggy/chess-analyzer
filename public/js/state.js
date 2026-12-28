@@ -50,6 +50,7 @@ export const S = {
   flip: false,
   evals: [],
   marks: [],
+  vari: null, // variante en cours d'exploration, voir explore.js
   book: { plies: 0, name: '' },
   run: 0,
   busy: false,

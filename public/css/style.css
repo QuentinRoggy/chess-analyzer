@@ -917,6 +917,107 @@ textarea {
   margin: 8px 0;
 }
 
+/* Exploration : jouer d'autres coups */
+#board {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#pieces svg {
+  cursor: grab;
+}
+#pieces svg.held {
+  cursor: grabbing;
+  z-index: 4;
+  transition: none;
+}
+#hints i {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+}
+#hints .from {
+  background: #f3dc6b;
+}
+#hints .to::after {
+  content: '';
+  position: absolute;
+  inset: 35%;
+  border-radius: 50%;
+  background: #17204d;
+  opacity: 0.55;
+}
+#hints .take {
+  border: 4px solid #17204d;
+  border-radius: 50%;
+  opacity: 0.55;
+}
+#promo {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #17204dbf;
+}
+#promo button {
+  width: 21%;
+  aspect-ratio: 1;
+  padding: 0;
+  background: #e9edfb;
+}
+#promo button:hover,
+#promo button:focus-visible {
+  background: #f3dc6b;
+}
+#promo svg {
+  display: block;
+  width: 100%;
+}
+#say .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 2px;
+  max-width: none;
+}
+#say .acts button {
+  min-height: 40px;
+  padding: 0 14px;
+  text-decoration: none;
+  background: var(--tint);
+}
+#say .acts .main {
+  background: var(--ink);
+  color: var(--paper);
+}
+#say .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: none;
+  margin: 0 -6px 4px;
+}
+#say .line button {
+  min-height: 32px;
+  padding: 0 6px;
+  text-decoration: none;
+  font-weight: 600;
+}
+#say .line button:hover {
+  background: var(--tint);
+}
+#say .line .on {
+  background: var(--blue);
+  color: var(--paper);
+}
+.exploring #board {
+  box-shadow: 0 0 0 4px var(--blue);
+}
+
 /* La voix du correcteur, au feutre rouge */
 .pen {
   font-family: Grace, cursive;

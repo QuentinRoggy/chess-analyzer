@@ -8,6 +8,8 @@ import { loadBook, opening } from './book.js';
 import { grade as patzerGrade, remark } from './humour.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
 import { drawBoard, drawPlayers } from './board.js';
+import { dropVariation, explore, goTo, leave, movesFrom, sayVariation, setHooks, tryMove } from './explore.js';
+import { initInput } from './input.js';
 
 // « Partie de l'Opéra », Paris, 1858.
 const EXAMPLE = fromPgn(`[White "Paul Morphy"]
@@ -206,6 +208,7 @@ async function analyse() {
     cancel();
     return;
   }
+  if (S.vari) leave();
   const run = ++S.run,
     g = S.game,
     key = g.id + '|' + S.level,
@@ -284,6 +287,7 @@ function say() {
   const box = $('say'),
     i = S.ply,
     g = S.game;
+  if (g && S.vari) return sayVariation(box);
   box.replaceChildren();
   if (!g) return;
   const p = (t, c) => {
@@ -395,6 +399,20 @@ function say() {
   else if (k.k === 'best') p(m.san.endsWith('#') ? 'Échec et mat.' : "C'est aussi le choix de Stockfish.");
   else if (best) p(`Stockfish préférait ${best}, avec peu de différence.`);
   if (!S.evals[i].over) p(`Évaluation : ${evalText(i)}`, 'ln');
+  if (!S.busy && bl[0] && bl[0].san !== m.san) {
+    const acts = p('', 'acts'),
+      see = el('button', 'main', 'Voir la suite'),
+      take = el('button', '', 'Reprendre la main');
+    see.onclick = () => {
+      explore(i - 1, { ucis: S.evals[i - 1].pv, auto: true });
+      showBoard();
+    };
+    take.onclick = () => {
+      explore(i - 1);
+      showBoard();
+    };
+    acts.append(see, take);
+  }
 }
 
 /* ---------- Feuille de partie ---------- */
@@ -537,7 +555,7 @@ function refresh() {
   $('tabReport').disabled = !full;
   if (full) drawReport();
   else tab('moves');
-  $('fault').disabled = !S.marks.some((_, i) => isFault(i));
+  if (!S.vari) $('fault').disabled = !S.marks.some((_, i) => isFault(i));
   if (!S.busy) {
     $('fill').style.transform = 'scaleX(0)';
     $('goText').textContent = full ? 'Refaire' : 'Analyser';
@@ -552,9 +570,16 @@ function refresh() {
 function go(i) {
   const g = S.game;
   if (!g) return;
-  const from = S.ply;
+  const from = S.vari ? NaN : S.ply;
+  if (S.vari) dropVariation();
   S.ply = Math.max(0, Math.min(g.moves.length, i));
-  drawBoard(from);
+  drawBoard(
+    S.ply === from + 1
+      ? { move: g.moves[from] }
+      : S.ply === from - 1
+        ? { move: g.moves[S.ply], back: true }
+        : undefined,
+  );
   say();
   $('scrub').value = S.ply;
   $('cursor').style.left = (S.ply / g.moves.length) * 100 + '%';
@@ -587,6 +612,7 @@ function select(g) {
     S.busy = false;
     stopEngines();
   }
+  if (S.vari) dropVariation();
   S.game = g;
   S.ply = 0;
   S.flip = meBlack(g);
@@ -701,7 +727,12 @@ addEventListener('drop', e => {
 
 /* ---------- Commandes ---------- */
 function command(a) {
-  const n = S.game?.moves.length ?? 0;
+  const n = S.game?.moves.length ?? 0,
+    v = S.vari;
+  if (v && a !== 'flip') {
+    if (a === 'fault') return leave();
+    return goTo({ first: 0, prev: v.at - 1, next: v.at + 1, last: v.moves.length }[a]);
+  }
   if (a === 'first') go(0);
   else if (a === 'prev') go(S.ply - 1);
   else if (a === 'next') go(S.ply + 1);
@@ -725,8 +756,11 @@ document.querySelector('.nav').onclick = e => {
   }
 };
 $('scrub').oninput = e => go(+e.target.value);
+setHooks({ say, go });
+initInput({ movesFrom, play: tryMove });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || e.target.closest('input,textarea,#pop')) return;
+  if (e.key === 'Escape' && S.vari) return leave();
   const a = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last', f: 'flip', n: 'fault' }[e.key];
   if (a) {
     e.preventDefault();
@@ -748,7 +782,7 @@ $('fr').onchange = e => {
   S.fr = e.target.checked;
   store.set('fr', S.fr);
   refresh();
-  go(S.ply);
+  say();
 };
 document.querySelectorAll('[name=lv]').forEach(r => {
   r.checked = r.value === S.level;
@@ -756,6 +790,7 @@ document.querySelectorAll('[name=lv]').forEach(r => {
     S.level = r.value;
     store.set('level', S.level);
     if (S.busy) cancel();
+    if (S.vari) leave();
     if (S.game) {
       S.evals = [];
       S.marks = [];
