@@ -17,6 +17,7 @@ class Engine {
         for (const l of String(e.data).split('\n')) {
           if (l === 'uciok') {
             this.send('setoption name Hash value 32');
+            this.send('setoption name MultiPV value 2');
             this.send('isready');
           } else if (l === 'readyok') {
             clearTimeout(t);
@@ -30,18 +31,21 @@ class Engine {
   send(cmd) {
     this.worker.postMessage(cmd);
   }
-  /** Renvoie { cp | mate, pv }, du point de vue des Blancs. */
+  /** Renvoie { cp | mate, pv, alt } du point de vue des Blancs ; alt est l'évaluation du deuxième choix. */
   eval(fen, { depth, ms }) {
     const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
     return new Promise((ok, ko) => {
-      let r = { cp: 0, pv: [] };
+      let r = { cp: 0, pv: [] },
+        alt;
       this.fail = ko;
       this.line = l => {
         const m = /^info .*\bscore (cp|mate) (-?\d+).*? pv (.+)$/.exec(l);
-        if (m && !/bound/.test(l)) r = { [m[1]]: m[2] * sign, pv: m[3].trim().split(' ').slice(0, 6) };
-        else if (l.startsWith('bestmove')) {
+        if (m && !/bound/.test(l)) {
+          if (/ multipv 2 /.test(l)) alt = { [m[1]]: m[2] * sign };
+          else r = { [m[1]]: m[2] * sign, pv: m[3].trim().split(' ').slice(0, 6) };
+        } else if (l.startsWith('bestmove')) {
           this.line = null;
-          ok(r);
+          ok({ ...r, alt });
         }
       };
       this.send('position fen ' + fen);

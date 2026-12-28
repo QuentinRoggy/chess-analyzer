@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fromPgn, parseMoves, splitPgn } from '../public/js/pgn.js';
-import { judge } from '../public/js/judge.js';
+import { estimateRating, isSacrifice, judge } from '../public/js/judge.js';
+import { Chess } from '../public/vendor/chess-1.4.0.js';
 
 const sans = pgn => parseMoves(pgn).moves.map(m => m.san).join(' ');
 
@@ -39,4 +40,41 @@ test('signale les mats manqués, pas un mat simplement équivalent', () => {
   assert.equal(at('1. e4', { mate: 1, pv: ['d2d4'] }, { mate: 1 }).k, 'miss');
   assert.equal(at('1. e4', { mate: 3, pv: ['d2d4'] }, { cp: 900 }).k, 'miss');
   assert.equal(at('1. e4', { mate: 3, pv: ['d2d4'] }, { mate: 3 }).k, 'great');
+});
+
+const from = (fen, san, before, after, extra) => { const c = new Chess(fen), m = c.move(san); return judge(m, fen, before, after, extra).k; };
+test('brillant : un vrai sacrifice, mais pas un échange ni une pièce gratuite', () => {
+  // Partie de l'Opéra : 16. Db8+!! offre la dame.
+  const opera = '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16';
+  assert.equal(from(opera, 'Qb8+', { mate: 2, pv: ['b3b8'], alt: { cp: 300 } }, { mate: 1 }), 'brill');
+  assert.equal(from(opera, 'Qb8+', { mate: 2, pv: ['b3b8'], alt: { mate: 3 } }, { mate: 1 }), 'best');
+  assert.equal(isSacrifice(new Chess(opera).move('Qxe6+'), opera), false);
+  assert.equal(isSacrifice(new Chess().move('e4'), new Chess().fen()), false);
+});
+test('très bon : seul bon coup, sauf si c\'est une simple reprise', () => {
+  const g = parseMoves('1. e4 d5 2. exd5 Qxd5'), i = 3, ev = { cp: 20, pv: ['d8d5'], alt: { cp: 300 } };
+  assert.equal(judge(g.moves[i], g.fens[i], ev, { cp: 20 }, { last: g.moves[i - 1] }).k, 'best');
+  assert.equal(from(g.fens[4], 'Nc3', { cp: 40, pv: ['b1c3'], alt: { cp: -150 } }, { cp: 40 }), 'top');
+});
+test('occasion manquée : la faute adverse n\'est pas punie', () => {
+  const g = parseMoves('1. e4 e5 2. Nf3 f6 3. d3'), i = 4;
+  const k = extra => judge(g.moves[i], g.fens[i], { cp: 250, pv: ['f3e5'] }, { cp: 20 }, extra).k;
+  assert.equal(k({ last: g.moves[3], beforeLast: { cp: 30 } }), 'miss');
+  assert.equal(k({ last: g.moves[3], beforeLast: { cp: 240 } }), 'err');
+});
+test('théorie, sauf pour une vraie faute', () => {
+  const s = new Chess().fen();
+  assert.equal(from(s, 'e4', { cp: 30, pv: ['e2e4'] }, { cp: 30 }, { book: true }), 'book');
+  assert.equal(from(s, 'g4', { cp: 30, pv: ['e2e4'] }, { cp: -150 }, { book: true }), 'err');
+});
+test('niveau estimé : baisse avec les fautes, se tait si la partie est trop courte', () => {
+  const ms = (n, loss) => Array.from({ length: n }, () => ({ open: true, loss }));
+  assert.equal(estimateRating(ms(2, 1), 1000), null);
+  assert.equal(estimateRating(ms(7, 1), 0), null);
+  assert.ok(estimateRating(ms(30, 1), 1000) > estimateRating(ms(30, 6), 1000));
+  assert.ok(estimateRating(ms(5, 0), 800) < estimateRating(ms(40, 0), 800));
+});
+test('mater n\'est jamais une occasion manquée, même par un autre chemin', () => {
+  const g = parseMoves('1. f3 e5 2. g4 Qh4#');
+  assert.equal(judge(g.moves[3], g.fens[3], { mate: -1, pv: ['a7a6'] }, { over: 'mate', pv: [] }).k, 'best');
 });

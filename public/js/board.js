@@ -79,11 +79,12 @@ export function drawBoard(from) {
     svg.innerHTML = `<g fill="#1f3bd6" stroke="#fff" stroke-width=".05" opacity=".9"><path d="M${ax + 0.5 - uy * 0.09 + ux * 0.2} ${ay + 0.5 + ux * 0.09 + uy * 0.2}L${hx - uy * 0.09} ${hy + ux * 0.09}L${hx - uy * 0.27} ${hy + ux * 0.27}L${tx} ${ty}L${hx + uy * 0.27} ${hy - ux * 0.27}L${hx + uy * 0.09} ${hy - ux * 0.09}L${ax + 0.5 + uy * 0.09 + ux * 0.2} ${ay + 0.5 - ux * 0.09 + uy * 0.2}Z"/></g>`;
   }
   const bd = $('badge');
-  bd.hidden = !isFault(i);
-  if (isFault(i)) {
+  const badge = isFault(i) || ['brill', 'top'].includes(S.marks[i]?.k);
+  bd.hidden = !badge;
+  if (badge) {
     const [x, y] = xy(m.to);
-    bd.textContent = KIND[S.marks[i].k][1];
-    bd.className = S.marks[i].k;
+    bd.textContent = KIND[S.marks[i].k][4];
+    bd.className = 'k-' + S.marks[i].k;
     bd.style.left = Math.min(96, (x + 1) * 12.5) + '%';
     bd.style.top = Math.max(3, y * 12.5) + '%';
   }

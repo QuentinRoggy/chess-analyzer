@@ -3,7 +3,8 @@ import { $, el, S, store } from './state.js';
 import { fromPgn, parseMoves, splitPgn } from './pgn.js';
 import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
 import { evaluate, stopEngines } from './engine.js';
-import { judge, KIND, winning } from './judge.js';
+import { estimateRating, judge, KIND, VAL, winning } from './judge.js';
+import { loadBook, opening } from './book.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
 import { drawBoard, drawPlayers } from './board.js';
 
@@ -122,11 +123,12 @@ function gameLabel(g) {
   );
   return [m, w];
 }
+const touch = matchMedia('(pointer:coarse)').matches;
 let shown = [],
   act = 0;
 function fillList(keep) {
   const q = $('find').value.trim().toLowerCase(),
-    done = store.get('done', []);
+    done = store.get('done2', []);
   shown = S.games.filter(g => `${g.white.name} ${g.black.name}`.toLowerCase().includes(q));
   if (!keep) act = Math.max(0, shown.indexOf(S.game));
   $('games').replaceChildren(
@@ -167,7 +169,7 @@ function openPop() {
   $('pick').setAttribute('aria-expanded', 'true');
   $('find').value = '';
   fillList();
-  $('find').focus({ preventScroll: true });
+  if (!touch) $('find').focus({ preventScroll: true });
 }
 function closePop(focus) {
   $('pop').hidden = true;
@@ -221,6 +223,9 @@ async function analyse() {
     grade();
     refresh();
   };
+  await loadBook();
+  if (!active()) return;
+  S.book = opening(g.fens);
   if (g.over) got(total - 1, { over: g.over, pv: [] });
   try {
     await evaluate(g.over ? g.fens.slice(0, -1) : g.fens, S.level, got, active);
@@ -234,6 +239,7 @@ async function analyse() {
   if (!active()) return;
   S.busy = false;
   save(key);
+  tab('report');
   refresh();
   fillList(true);
   if (S.ply) go(S.ply);
@@ -242,7 +248,12 @@ async function analyse() {
 function grade() {
   const { moves, fens } = S.game;
   moves.forEach((m, i) => {
-    if (S.evals[i] && S.evals[i + 1]) S.marks[i + 1] ??= judge(m, fens[i], S.evals[i], S.evals[i + 1]);
+    if (!S.evals[i] || !S.evals[i + 1] || (i && !S.evals[i - 1])) return;
+    S.marks[i + 1] ??= judge(m, fens[i], S.evals[i], S.evals[i + 1], {
+      last: moves[i - 1],
+      beforeLast: S.evals[i - 1],
+      book: i < S.book.plies,
+    });
   });
 }
 function cancel() {
@@ -254,20 +265,20 @@ function cancel() {
   refresh();
 }
 function save(key) {
-  let done = store.get('done', []).filter(k => k !== key);
+  let done = store.get('done2', []).filter(k => k !== key);
   done.push(key);
-  while (done.length > 40) store.del('a.' + done.shift());
-  store.set('a.' + key, S.evals);
-  store.set('done', done);
+  while (done.length > 40) store.del('b.' + done.shift());
+  store.set('b.' + key, S.evals);
+  store.set('done2', done);
 }
 function progress(f, done, total) {
   $('fill').style.transform = `scaleX(${f})`;
-  $('goText').textContent = done ? `Arrêter (${done} sur ${total})` : 'Démarrage…';
+  $('goText').textContent = done ? `Arrêter ${done}/${total}` : 'Démarrage…';
 }
 
 /* ---------- Commentaires ---------- */
-const NAME = { p: 'un pion', n: 'le cavalier', b: 'le fou', r: 'la tour', q: 'la dame' },
-  VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 99 };
+const NAME = { p: 'un pion', n: 'le cavalier', b: 'le fou', r: 'la tour', q: 'la dame' };
+
 function say() {
   const box = $('say'),
     i = S.ply,
@@ -284,6 +295,7 @@ function say() {
       o = outcome(g),
       h = { w: 'Tu as gagné', l: 'Tu as perdu', d: 'Partie nulle', x: 'Partie importée' }[o];
     box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
+    if (S.book.name) p(S.book.name, 'ln');
     if (S.busy) p('Stockfish relit la partie. Les annotations arrivent au fur et à mesure.');
     else if (!S.marks.length)
       p(
@@ -307,8 +319,7 @@ function say() {
       }
       const me = meBlack(g) ? 'b' : 'w',
         missed = g.moves.filter((m, j) => m.color === me && S.marks[j + 1]?.k === 'miss').length;
-      if (mineGame && missed)
-        p(missed > 1 ? `Tu as laissé passer ${missed} mats rapides.` : 'Tu as laissé passer un mat rapide.');
+      if (mineGame && missed) p(missed > 1 ? `Tu as manqué ${missed} occasions.` : 'Tu as manqué une occasion.');
     }
     return;
   }
@@ -328,14 +339,15 @@ function say() {
     const e = S.evals[i],
       s = m.color === 'w' ? 1 : -1,
       r = line(i, 1)[0];
-    if (k.k === 'miss')
+    if (k.k === 'miss' && k.had)
       p(
         k.had === 1
           ? `${best} faisait mat tout de suite.`
           : `${best} forçait le mat en ${k.had}.` + (k.has ? ` Avec le coup joué, il en faut ${k.has} de plus.` : ''),
       );
     else {
-      if (e.mate != null && e.mate * s < 0)
+      if (k.k === 'miss') p("L'adversaire venait de se tromper, et ce coup n'en profite pas.");
+      else if (e.mate != null && e.mate * s < 0)
         p(`Ce coup permet un mat en ${Math.abs(e.mate)}, en commençant par ${r ? san(r.san) : '…'}.`);
       else if (r?.captured && r.to !== m.to && VAL[r.captured] >= 3)
         p(`Ce coup permet ${san(r.san)}, qui prend ${NAME[r.captured]}.`);
@@ -343,7 +355,10 @@ function say() {
       if (best) p(`Il fallait jouer ${best} (flèche bleue).`);
     }
     if (bl.length > 1) p(`Suite conseillée : ${lineText(i - 1, bl)}`, 'ln');
-  } else if (k.k === 'only') p("C'était le seul coup légal.");
+  } else if (k.k === 'brill') p('Un sacrifice qui fonctionne : du matériel offert pour une bonne position.');
+  else if (k.k === 'top') p('Le seul bon coup : les autres étaient nettement moins bons.');
+  else if (k.k === 'book') p(S.book.name ? `Coup connu, ${S.book.name}.` : 'Coup connu de la théorie.');
+  else if (k.k === 'only') p("C'était le seul coup légal.");
   else if (k.k === 'best') p(m.san.endsWith('#') ? 'Échec et mat.' : "C'est aussi le choix de Stockfish.");
   else if (best) p(`Stockfish préférait ${best}, avec peu de différence.`);
   if (!S.evals[i].over) p(`Évaluation : ${evalText(i)}`, 'ln');
@@ -371,6 +386,69 @@ function drawMoves() {
   btns = [...$('moves').querySelectorAll('button')];
 }
 let btns = [];
+function tab(name) {
+  for (const [id, box] of [
+    ['tabReport', 'report'],
+    ['tabMoves', 'moves'],
+  ]) {
+    $(id).setAttribute('aria-selected', box === name);
+    $(id).tabIndex = box === name ? 0 : -1;
+    $(box).hidden = box !== name;
+  }
+}
+function drawReport() {
+  const g = S.game,
+    of = c => S.marks.map((m, i) => ({ ...m, i })).filter((m, i) => i && g.moves[i - 1].color === c),
+    sides = [of('w'), of('b')],
+    row = (label, cells, cls) => {
+      const tr = el('tr', cls),
+        th = el('th', '', label);
+      th.scope = 'row';
+      tr.append(th, ...cells);
+      return tr;
+    };
+  const acc = sides.map(ms =>
+    el('td', '', ms.length ? Math.round(ms.reduce((t, m) => t + m.acc, 0) / ms.length) + ' %' : '–'),
+  );
+  const elo = sides.map((ms, i) =>
+    el('td', '', estimateRating(ms, +(i ? g.black : g.white).rating || +(i ? g.white : g.black).rating || 0) ?? '–'),
+  );
+  const rows = Object.entries(KIND)
+    .filter(([k]) => k !== 'only')
+    .map(([k, [, , , plural, sign]]) => {
+      const cells = sides.map((ms, side) => {
+        const hits = ms.filter(m => m.k === k || (k === 'best' && m.k === 'only')).map(m => m.i),
+          td = el('td'),
+          b = el('button', '', hits.length);
+        b.disabled = !hits.length;
+        b.setAttribute('aria-label', `${plural}, ${(side ? g.black : g.white).name} : ${hits.length}`);
+        b.onclick = () => {
+          go(hits.find(i => i > S.ply) ?? hits[0]);
+          showBoard();
+        };
+        td.append(b);
+        return td;
+      });
+      const icon = el('td', 'mid'),
+        i = el('i', 'ic k-' + k, sign);
+      i.setAttribute('aria-hidden', 'true');
+      icon.append(i);
+      return row(plural, [cells[0], icon, cells[1]]);
+    });
+  $('nameW').textContent = g.white.name;
+  $('nameB').textContent = g.black.name;
+  $('tally').tBodies[0].replaceChildren(
+    row('Précision', [acc[0], el('td'), acc[1]], 'big'),
+    row('Niveau estimé', [elo[0], el('td'), elo[1]], 'big'),
+    ...rows,
+  );
+}
+/** Sur petit écran, remonte l'échiquier et son commentaire s'ils sont hors de vue. */
+function showBoard() {
+  if (!matchMedia('(max-width:860px)').matches) return;
+  const top = $('pTop').getBoundingClientRect().top;
+  if (top < 0 || $('say').getBoundingClientRect().top > innerHeight - 190) $('pTop').scrollIntoView({ block: 'start' });
+}
 function refresh() {
   const g = S.game;
   if (!g) return;
@@ -414,8 +492,8 @@ function refresh() {
     $('dots').replaceChildren(
       ...S.marks
         .map((m, i) => {
-          if (!isFault(i) || m.k === 'inacc') return null;
-          const o = el('i', m.k);
+          if (!['err', 'blun', 'miss', 'brill'].includes(m.k)) return null;
+          const o = el('i', 'k-' + m.k);
           o.style.left = (i / N) * 100 + '%';
           o.style.top = Math.max(7, Math.min(93, 100 - winning(whiteCp(i)))) + '%';
           return o;
@@ -424,30 +502,13 @@ function refresh() {
     );
   }
   const full = have && !S.busy;
-  $('tally').hidden = !full;
-  if (full)
-    $('tally').tBodies[0].replaceChildren(
-      ...['w', 'b'].map(c => {
-        const ms = g.moves.map((m, j) => m.color === c && S.marks[j + 1]).filter(Boolean),
-          n = k => ms.filter(m => m.k === k).length,
-          tr = el('tr');
-        tr.append(
-          ...[
-            (c === 'w' ? g.white : g.black).name,
-            ms.length ? Math.round(ms.reduce((a, m) => a + m.acc, 0) / ms.length) + ' %' : '–',
-            n('inacc'),
-            n('err'),
-            n('blun'),
-            n('miss'),
-          ].map(v => el('td', '', v)),
-        );
-        return tr;
-      }),
-    );
+  $('tabReport').disabled = !full;
+  if (full) drawReport();
+  else tab('moves');
   $('fault').disabled = !S.marks.some((_, i) => isFault(i));
   if (!S.busy) {
     $('fill').style.transform = 'scaleX(0)';
-    $('goText').textContent = full ? 'Analyser à nouveau' : 'Analyser';
+    $('goText').textContent = full ? 'Refaire' : 'Analyser';
   }
   $('go').disabled = false;
   $('cursor').style.left = (S.ply / N) * 100 + '%';
@@ -499,6 +560,8 @@ function select(g) {
   S.flip = meBlack(g);
   S.evals = [];
   S.marks = [];
+  S.book = opening(g.fens);
+  tab('moves');
   showSaved();
   $('pickText').replaceChildren(...gameLabel(g));
   const a = $('link');
@@ -510,11 +573,12 @@ function select(g) {
   go(0);
 }
 function showSaved() {
-  const sv = store.get('a.' + S.game.id + '|' + S.level, null);
+  const sv = store.get('b.' + S.game.id + '|' + S.level, null);
   if (sv?.length === S.game.fens.length && sv.every(Boolean)) {
     S.evals = sv;
     S.marks = [];
     grade();
+    tab('report');
   }
 }
 
@@ -623,7 +687,10 @@ function command(a) {
 }
 document.querySelector('.nav').onclick = e => {
   const b = e.target.closest('button');
-  if (b) command(b.dataset.go);
+  if (b) {
+    command(b.dataset.go);
+    showBoard();
+  }
 };
 $('scrub').oninput = e => go(+e.target.value);
 addEventListener('keydown', e => {
@@ -677,8 +744,29 @@ $('who').onsubmit = e => {
   $('user').blur();
   loadUser();
 };
+$('tabReport').onclick = () => tab('report');
+$('tabMoves').onclick = () => tab('moves');
+document.querySelector('.tabs').onkeydown = e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.stopPropagation();
+  const next = e.target.id === 'tabReport' ? 'tabMoves' : 'tabReport';
+  if (!$(next).disabled) {
+    $(next).click();
+    $(next).focus();
+  }
+};
+loadBook().then(() => {
+  if (!S.game || S.busy) return;
+  S.book = opening(S.game.fens);
+  if (S.marks.length) {
+    S.marks = [];
+    grade();
+  }
+  refresh();
+  go(S.ply);
+});
 local();
 fillList();
 select(S.games[0]);
 if (S.user) loadUser();
-else $('user').focus({ preventScroll: true });
+else if (!touch) $('user').focus({ preventScroll: true });

@@ -6,5 +6,6 @@
 | chess.js | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | Pièces « Cburnett », Colin M.L. Burnett | | BSD, GPL, GFDL | https://commons.wikimedia.org/wiki/User:Cburnett |
 | Familjen Grotesk | | OFL-1.1 | https://github.com/Familjen/Familjen-Grotesk |
+| Liste des ouvertures, Lichess | 28/12/2026 | CC0 | https://github.com/lichess-org/chess-openings |
 
 Les textes de licence sont dans `public/vendor/licences/`. La GPL-3.0 est dans `LICENSE`.

@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover" />
     <title>Débrief, analyse tes parties d'échecs</title>
     <meta
       name="description"
@@ -32,7 +32,6 @@
         />
         <button class="quiet" id="load">Charger</button>
       </form>
-      <button class="quiet" id="openImport">Importer un PGN</button>
     </header>
 
     <section class="bar" aria-label="Choix de la partie">
@@ -58,6 +57,7 @@
           <button class="quiet" id="older">Charger un mois de plus</button>
         </div>
       </div>
+      <button id="openImport" aria-label="Importer un PGN"><span class="long">Importer un </span>PGN</button>
       <fieldset id="level">
         <legend>Profondeur d'analyse</legend>
         <label><input type="radio" name="lv" value="fast" /><span>Rapide</span></label>
@@ -82,12 +82,32 @@
         </div>
         <div class="player" id="pBot"></div>
         <div class="nav">
-          <button data-go="first" aria-label="Début de la partie">⏮&#xFE0E;</button>
-          <button data-go="prev" aria-label="Coup précédent">◀&#xFE0E;</button>
-          <button data-go="next" aria-label="Coup suivant">▶&#xFE0E;</button>
-          <button data-go="last" aria-label="Fin de la partie">⏭&#xFE0E;</button>
+          <button data-go="first" aria-label="Début de la partie">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M4 4h2v12H4zM16 4v12L7 10z" />
+            </svg>
+          </button>
+          <button data-go="prev" aria-label="Coup précédent">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M14 3v14L5 10z" />
+            </svg>
+          </button>
+          <button data-go="next" aria-label="Coup suivant">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M6 3l9 7-9 7z" />
+            </svg>
+          </button>
+          <button data-go="last" aria-label="Fin de la partie">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M14 4h2v12h-2zM4 4l9 6-9 6z" />
+            </svg>
+          </button>
           <button data-go="fault" id="fault" disabled>Faute suivante</button>
-          <button data-go="flip" aria-label="Retourner l'échiquier">⇅</button>
+          <button data-go="flip" aria-label="Retourner l'échiquier">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M6 3l4 4H7v9H5V7H2zM14 17l-4-4h3V4h2v9h3z" />
+            </svg>
+          </button>
         </div>
       </section>
 
@@ -99,20 +119,28 @@
           <i id="cursor"></i>
           <input id="scrub" type="range" min="0" value="0" aria-label="Parcourir la partie" />
         </div>
-        <table id="tally" hidden>
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr">Joueur</span></th>
-              <th scope="col">Précision</th>
-              <th scope="col" title="Imprécisions">?!<span class="sr"> imprécisions</span></th>
-              <th scope="col" title="Erreurs">?<span class="sr"> erreurs</span></th>
-              <th scope="col" title="Gaffes">??<span class="sr"> gaffes</span></th>
-              <th scope="col">Mats manqués</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <div id="moves"></div>
+        <div class="tabs" role="tablist" aria-label="Feuille de partie">
+          <button role="tab" id="tabReport" aria-controls="report" disabled>Bilan</button>
+          <button role="tab" id="tabMoves" aria-controls="moves">Coups</button>
+        </div>
+        <div id="report" role="tabpanel" aria-labelledby="tabReport" hidden>
+          <table id="tally">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col" id="nameW"></th>
+                <td></td>
+                <th scope="col" id="nameB"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="hint">
+            Choisis un nombre pour voir les coups. Le niveau estimé est indicatif : il se base sur cette seule partie et
+            sur le classement du joueur.
+          </p>
+        </div>
+        <div id="moves" role="tabpanel" aria-labelledby="tabMoves"></div>
         <div class="foot">
           <label><input type="checkbox" id="fr" /> Notation française (R D T F C)</label
           ><a id="link" target="_blank" rel="noopener" hidden>Voir sur chess.com</a>
