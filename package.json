@@ -1,0 +1,12 @@
+{
+  "name": "chess-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "description": "Analyse tes parties chess.com avec Stockfish, dans le navigateur.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node dev-server.mjs"
+  }
+}

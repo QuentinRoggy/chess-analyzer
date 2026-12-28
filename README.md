@@ -1,1 +1,92 @@
-# chess-analyzer
+# Débrief
+
+Analyse tes parties chess.com avec Stockfish, directement dans le navigateur : précision, fautes entourées en rouge, meilleur coup, mats manqués.
+
+Site indépendant, non affilié à chess.com.
+
+## Comment ça marche
+
+```
+Navigateur                         VPS (nginx)                    chess.com
+interface + Stockfish  ──────►  fichiers de public/
+                       ──────►  /api/  relais, cache, limite  ──►  API publique
+```
+
+- **Pas d'étape de build** : `public/` est servi tel quel.
+- **Pas de backend** : nginx relaie seulement deux adresses de l'API. Le relais est nécessaire, car chess.com bloque les appels venant d'une page web.
+- **L'analyse tourne chez le visiteur**, dans 1 à 4 Web Workers. Les résultats restent dans son navigateur.
+
+| Fichier | Rôle |
+|---|---|
+| `public/js/app.js` | Interface : menu, analyse, feuille de partie, import |
+| `public/js/board.js` | Échiquier, flèche, jauge |
+| `public/js/view.js` | Notation et textes communs |
+| `public/js/judge.js` | Classement des coups et précision |
+| `public/js/engine.js` | Pilotage de Stockfish |
+| `public/js/pgn.js` | Lecture des PGN, notation française ou anglaise |
+| `public/js/chesscom.js` | Récupération des parties |
+| `nginx/debrief.conf` | Site, relais, cache et sécurité |
+
+## Développer
+
+Node 20.11 ou plus, sans dépendance à installer.
+
+```
+CHESS_USER=ton_pseudo npm run dev   # http://localhost:8080
+npm test
+```
+
+## Installer sur un VPS (Ubuntu ou Debian)
+
+**1. Vérifier que chess.com accepte ton VPS.** La commande doit afficher `200`.
+
+```
+curl -s -o /dev/null -w "%{http_code}\n" -A "Debrief/1.0 (username: TON_PSEUDO)" https://api.chess.com/pub/player/erik/games/archives
+```
+
+**2. Faire pointer ton domaine** vers l'adresse IP du VPS (enregistrement DNS de type A).
+
+**3. Installer le site.**
+
+```
+sudo apt update && sudo apt install -y nginx git rsync certbot python3-certbot-nginx
+git clone https://github.com/QuentinRoggy/chess-analyzer.git && cd chess-analyzer
+sudo mkdir -p /var/www/debrief /var/cache/nginx
+sudo rsync -r --delete public/ /var/www/debrief/
+sudo cp nginx/debrief.conf /etc/nginx/conf.d/
+sudo nano /etc/nginx/conf.d/debrief.conf   # domaine et pseudo de contact
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**4. Activer HTTPS.**
+
+```
+sudo certbot --nginx -d TON_DOMAINE
+```
+
+Certbot modifie `/etc/nginx/conf.d/debrief.conf` : ne recopie pas le fichier du dépôt par-dessus ensuite.
+
+## Mettre à jour
+
+À la main : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`
+
+Automatiquement, à chaque push sur `main` :
+
+1. Sur le VPS, crée un utilisateur réservé au déploiement :
+   ```
+   sudo adduser --disabled-password --gecos "" deploy
+   sudo chown -R deploy: /var/www/debrief
+   ```
+2. Sur ton ordinateur, crée une clé (`ssh-keygen -t ed25519 -f debrief_deploy -N ""`) et ajoute `debrief_deploy.pub` à `/home/deploy/.ssh/authorized_keys` sur le VPS.
+3. Dans GitHub, Settings > Secrets and variables > Actions, ajoute les secrets `VPS_HOST`, `VPS_USER` (`deploy`), `VPS_SSH_KEY` (contenu de `debrief_deploy`) et `VPS_KNOWN_HOSTS` (résultat de `ssh-keyscan TON_VPS`).
+4. Au même endroit, onglet Variables, ajoute `DEPLOY` avec la valeur `oui`.
+
+## Limites
+
+- Les parties contre des bots s'importent en PGN : l'API de chess.com ne semble pas les fournir.
+- Une partie terminée à l'instant peut mettre plusieurs minutes à apparaître.
+- La précision diffère de celle de chess.com, dont la formule n'est pas publique.
+
+## Licence
+
+GPL-3.0, comme Stockfish. Voir `THIRD_PARTY.md`.
