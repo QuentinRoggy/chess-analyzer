@@ -165,7 +165,7 @@
           <table id="tally">
             <thead>
               <tr>
-                <td></td>
+                <td><button id="share">Partager</button></td>
                 <th scope="col" id="nameW"></th>
                 <td></td>
                 <th scope="col" id="nameB"></th>
@@ -206,6 +206,16 @@
           ><button class="main" id="doImport" value="ok">Importer</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="card" aria-labelledby="cardT">
+      <h2 id="cardT">Partager ma partie</h2>
+      <div id="cardImg" role="img" aria-label="Aperçu en préparation"></div>
+      <label class="check"><input type="checkbox" id="cardName" checked /> Afficher mon pseudo</label>
+      <p id="cardErr" role="alert"></p>
+      <div class="row">
+        <button class="quiet" id="cardCancel">Annuler</button
+        ><button class="main" id="cardSend" disabled>Télécharger l'image</button>
+      </div>
     </dialog>
     <footer class="legal">
       <p>

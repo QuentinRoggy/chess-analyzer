@@ -23,6 +23,8 @@ export const KIND = {
   miss: ['Occasion manquée', '\u202F✕\uFE0E', 'bad', 'Manqués', '✕\uFE0E'],
   blun: ['Gaffe', '??', 'bad', 'Gaffes', '??'],
 };
+/** Précision moyenne de coups jugés, sur 100. */
+export const accuracy = marks => Math.round(marks.reduce((t, m) => t + m.acc, 0) / marks.length);
 export const isFaultKind = k => ['inacc', 'err', 'blun', 'miss'].includes(k);
 
 /** Évaluation en centipions pour les Blancs ; un mat vaut ±2000. */

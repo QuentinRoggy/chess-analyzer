@@ -3,15 +3,17 @@ import { $, el, S, store } from './state.js';
 import { fromPgn, parseMoves, splitPgn } from './pgn.js';
 import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
 import { evaluate, stopEngines } from './engine.js';
-import { estimateRating, judge, KIND, winning } from './judge.js';
+import { accuracy, estimateRating, judge, KIND, winning } from './judge.js';
 import { averageTime, hasteText, timeText } from './clock.js';
 import { loadBook, opening } from './book.js';
-import { grade as patzerGrade, remark } from './humour.js';
+import { gradeOf, remark } from './humour.js';
 import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, san, whiteCp } from './view.js';
 import { drawBoard, drawPlayers } from './board.js';
 import { dropVariation, explore, goTo, leave, movesFrom, sayVariation, setHooks, tryMove } from './explore.js';
 import { initInput } from './input.js';
 import { whyBad } from './explain.js';
+import { cardOf } from './card.js';
+import { initCard, openCard } from './share.js';
 import { uciOf } from './repertoire.js';
 import { addGame, faultsOf, ofGame } from './revision.js';
 import { agenda, saveAgenda, showCount, today } from './agenda.js';
@@ -338,6 +340,25 @@ function progress(f, done, total) {
 }
 
 /* ---------- Commentaires ---------- */
+/** « 8… c6??  Gaffe » */
+function titleOf(i) {
+  const K = KIND[S.marks[i]?.k];
+  return `${num(i)} ${san(S.game.moves[i - 1].san)}${K ? `${K[1]}  ${K[0]}` : ''}`;
+}
+/** Remarque du correcteur sur le coup i, ou null. */
+function remarkOf(i) {
+  const m = S.game.moves[i - 1],
+    k = S.marks[i],
+    reply = line(i, 1)[0];
+  return remark({
+    kind: k.k,
+    mine: (m.color === 'b') === meBlack(S.game),
+    ply: i,
+    queenLost: isFault(i) && reply?.captured === 'q' && m.captured !== 'q',
+    mateMissed: k.k === 'miss' && k.had,
+    mates: m.san.endsWith('#'),
+  });
+}
 
 function say() {
   const box = $('say'),
@@ -377,10 +398,10 @@ function say() {
       const me = meBlack(g) ? 'b' : 'w',
         ms = g.moves.map((m, j) => m.color === me && S.marks[j + 1]).filter(Boolean),
         missed = ms.filter(m => m.k === 'miss').length;
-      if (S.fun && mineGame && ms.length >= 5) {
-        const [title, text] = patzerGrade(accuracy(ms), missed + ms.filter(m => m.k === 'blun').length),
-          e = p('', 'pen grade');
-        e.append(el('b', '', title), ' ' + text);
+      const rank = S.fun && mineGame && gradeOf(ms);
+      if (rank) {
+        const e = p('', 'pen grade');
+        e.append(el('b', '', rank[0]), ' ' + rank[1]);
       }
       const turn = S.marks.reduce((b, m, j) => (isFault(j) && m.loss > (S.marks[b]?.loss ?? 0) ? j : b), 0);
       if (!turn) p("Aucune faute notable, d'un côté comme de l'autre.");
@@ -410,9 +431,7 @@ function say() {
   const m = g.moves[i - 1],
     k = S.marks[i],
     K = k && KIND[k.k];
-  const h = el('h2', K?.[2] || '', `${num(i)} ${san(m.san)}${K?.[1] || ''}`);
-  if (K) h.append(`  ${K[0]}`);
-  box.append(h);
+  box.append(el('h2', K?.[2] || '', titleOf(i)));
   if (!k) {
     p(S.busy ? 'Analyse de ce coup en cours.' : 'Pas encore analysé.');
     return;
@@ -420,16 +439,7 @@ function say() {
   const bl = line(i - 1),
     best = bl[0] && san(bl[0].san);
   if (S.fun && isMine(g)) {
-    const mine = (m.color === 'b') === meBlack(g),
-      reply = line(i, 1)[0],
-      note = remark({
-        kind: k.k,
-        mine,
-        ply: i,
-        queenLost: isFault(i) && reply?.captured === 'q' && m.captured !== 'q',
-        mateMissed: k.k === 'miss' && k.had,
-        mates: m.san.endsWith('#'),
-      });
+    const note = remarkOf(i);
     if (note) p(note, 'pen');
   }
   if (isFault(i)) {
@@ -483,7 +493,6 @@ function drawMoves() {
   btns = [...$('moves').querySelectorAll('button')];
 }
 let btns = [];
-const accuracy = ms => Math.round(ms.reduce((t, m) => t + m.acc, 0) / ms.length);
 function tab(name) {
   for (const [id, box] of [
     ['tabReport', 'report'],
@@ -533,6 +542,7 @@ function drawReport() {
       icon.append(i);
       return row(plural, [cells[0], icon, cells[1]]);
     });
+  $('share').hidden = !isMine(g);
   $('nameW').textContent = g.white.name;
   $('nameB').textContent = g.black.name;
   $('tally').tBodies[0].replaceChildren(
@@ -776,6 +786,14 @@ addEventListener('drop', e => {
   }
 });
 
+/* ---------- Partage ---------- */
+initCard();
+$('share').onclick = () => {
+  const { game, marks, evals, fun } = S,
+    color = meBlack(game) ? 'b' : 'w';
+  openCard(named => cardOf({ game, marks, evals, color, named, fun, title: titleOf, remark: remarkOf }));
+};
+
 /* ---------- Commandes ---------- */
 function command(a) {
   const n = S.game?.moves.length ?? 0,
@@ -810,7 +828,14 @@ $('scrub').oninput = e => go(+e.target.value);
 setHooks({ say, go });
 initInput({ movesFrom, play: tryMove });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || e.target.closest('input,textarea,#pop')) return;
+  if (
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    document.querySelector('dialog[open]') ||
+    e.target.closest('input,textarea,#pop')
+  )
+    return;
   if (e.key === 'Escape' && S.vari) return leave();
   if (welcome) return;
   const a = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last', f: 'flip', n: 'fault' }[e.key];
