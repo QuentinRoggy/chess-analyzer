@@ -49,3 +49,7 @@ Sans pseudo ni partie importée, « Mes parties » montre ce que fait le site et
 ## 12. Carte à partager
 
 L'image est dessinée dans le navigateur et n'est envoyée nulle part : pas d'hébergement, pas de lien public. `card.js` choisit les textes et n'y met jamais le nom de l'adversaire, qui n'a rien demandé ; `share.js` ne dessine que ce qu'il reçoit. L'image garde les couleurs claires même en mode sombre, car elle est vue hors du site. Elle est prête avant le clic : certains navigateurs refusent d'ouvrir le menu de partage si l'on attend.
+
+## 13. Installable, mais pas hors ligne
+
+Un manifeste et des icônes suffisent pour installer Patzer sur un téléphone. Il n'y a pas de service worker : un cache mal géré servirait une vieille version après chaque mise en ligne. Les icônes PNG viennent de `icon.svg`, avec `node tools/build-icons.mjs`.

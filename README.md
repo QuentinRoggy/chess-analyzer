@@ -91,6 +91,15 @@ Configuration du VPS de production : compte SSH dédié `deploy-patzer`, clé li
 
 À la main (en secours) : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`.
 
+La configuration nginx ne suit pas le déploiement. Si ton `debrief.conf` date d'avant l'installation sur téléphone, autorise le manifeste :
+
+```
+F=$(sudo readlink -f /etc/nginx/conf.d/debrief.conf)
+sudo cp "$F" ~/debrief.conf.avant
+sudo grep -q "manifest-src" "$F" || sudo sed -i "s/connect-src 'self';/connect-src 'self'; manifest-src 'self';/" "$F"
+sudo nginx -t && sudo systemctl reload nginx
+```
+
 ## Limites
 
 - Les parties contre des bots s'importent en PGN : l'API de chess.com ne semble pas les fournir.
