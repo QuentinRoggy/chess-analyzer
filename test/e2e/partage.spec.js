@@ -115,6 +115,62 @@ test("pas de bouton pour la partie d'un autre", async ({ page }) => {
   await expect(page.locator('#share')).toBeHidden();
 });
 
+test('le bouton est sous le grade, dans les deux onglets, et reprend le focus', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#pickText')).toContainText('Etourdi'); // assez longue pour un grade
+  await page.locator('#go').click();
+  await expect(page.locator('#goText')).toContainText('/');
+  await expect(page.locator('#share')).toHaveCount(0); // pas pendant l'analyse
+  await expect(page.locator('#goText')).toHaveText('Refaire', { timeout: 90_000 });
+  const share = page.getByRole('button', { name: /partager/i });
+  await expect(share).toHaveCount(1);
+  await expect(share).toHaveText('Partager ma partie');
+  await expect(page.locator('#say .grade + .acts #share')).toBeVisible();
+  await page.locator('#tabMoves').click();
+  await expect(share).toBeVisible();
+  await page.locator('#fun').uncheck();
+  await expect(page.locator('#say .grade')).toHaveCount(0);
+  await expect(share).toBeVisible();
+
+  await share.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#card')).toBeVisible();
+  await page.locator('#cardCancel').click();
+  await expect(share).toBeFocused();
+});
+
+test("pas de bouton sur la partie d'exemple", async ({ page }) => {
+  await open(page, '/', { user: null });
+  await page.locator('#example').click();
+  await expect(page.locator('#goText')).toHaveText('Refaire', { timeout: 90_000 });
+  await expect(page.locator('#share')).toHaveCount(0);
+});
+
+for (const width of [360, 1360])
+  test(`rejouer et partager tiennent ensemble en ${width} px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 360 ? 640 : 860 });
+    await open(page);
+    await pickGame(page, 'Berger');
+    await analyse(page);
+    const replay = await page.getByRole('button', { name: /^Rejouer m/ }).boundingBox(),
+      share = await page.locator('#share').boundingBox(),
+      say = await page.locator('#say').boundingBox();
+    for (const b of [replay, share]) {
+      expect(b.height).toBeGreaterThanOrEqual(40);
+      expect(b.x).toBeGreaterThanOrEqual(say.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(say.x + say.width);
+    }
+    expect(replay.x + replay.width <= share.x || replay.y + replay.height <= share.y, 'chevauchement').toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({
+        path: `test-results/captures/partager-${info.project.name}-${width}-${colorScheme}.png`,
+        fullPage: true,
+      });
+    }
+  });
+
 // Cartes jointes aux captures : victoire, défaite, textes les plus longs, sans remarques.
 const game = (white, black, result, moves) =>
   `[White "${white}"]\n[Black "${black}"]\n[WhiteElo "2790"]\n[BlackElo "2810"]\n[Result "${result}"]\n\n${moves} ${result}`;

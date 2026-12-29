@@ -90,7 +90,7 @@ export function tryMove({ uci, base }, dragged) {
     halt();
   }
   const m = extend(S.vari, uci);
-  if (m) show(dragged ? undefined : { move: m });
+  if (m) show({ move: m, dragged });
 }
 
 function show(anim) {

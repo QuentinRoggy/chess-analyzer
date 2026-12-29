@@ -43,6 +43,7 @@ export const S = {
   level: store.get('level', 'normal'),
   fr: store.get('fr', true),
   fun: store.get('fun', true),
+  sound: store.get('sound', false),
   games: [],
   archives: [],
   game: null,

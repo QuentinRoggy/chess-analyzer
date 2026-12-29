@@ -53,3 +53,7 @@ L'image est dessinée dans le navigateur et n'est envoyée nulle part : pas d'h�
 ## 13. Installable, mais pas hors ligne
 
 Un manifeste et des icônes suffisent pour installer Patzer sur un téléphone. Il n'y a pas de service worker : un cache mal géré servirait une vieille version après chaque mise en ligne. Les icônes PNG viennent de `icon.svg`, avec `node tools/build-icons.mjs`.
+
+## 14. Des sons calculés, éteints au départ
+
+`sound.js` fabrique les trois sons : aucun fichier à charger, aucune licence à suivre. Le site reste silencieux tant que « Sons » n'est pas coché. L'audio n'est créé qu'après un geste, comme les navigateurs l'exigent. `drawBoard` est le seul point d'accroche des coups : un déplacement fait donc un son partout où il est animé.

@@ -10,6 +10,7 @@ import { uciOf } from './repertoire.js';
 import { moveNo, san } from './view.js';
 import { drawBoard, drawEval } from './board.js';
 import { initInput } from './input.js';
+import { initSound } from './sound.js';
 import { extend, gameOver, newLine } from './variation.js';
 import { answer, daysToNext, dueToday, forget, ofGame } from './revision.js';
 import { agenda, saveAgenda, showCount, today } from './agenda.js';
@@ -80,7 +81,7 @@ async function play(choice, dragged) {
     i = base + 1,
     m = extend(v, choice.uci);
   R.state = 'judge';
-  show(dragged ? undefined : { move: m });
+  show({ move: m, dragged });
   try {
     await book;
     await assess(v, base);
@@ -251,6 +252,7 @@ $('flip').onclick = () => {
 };
 $('forget').onclick = drop;
 initInput({ movesFrom, play });
+initSound();
 document.body.classList.toggle('serious', !S.fun);
 showCount();
 begin();
