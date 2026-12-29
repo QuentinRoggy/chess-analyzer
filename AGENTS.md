@@ -25,7 +25,7 @@ npm run check                     # format, lint, tests unitaires, tests de navi
 | Page « Révision »                          | `public/revision/index.html`, `public/js/review.js`, `agenda.js` (enregistrement, nombre du menu)                                                                                     |
 | Logique sans DOM, testée dans `test/unit/` | `pgn.js`, `judge.js`, `explain.js`, `humour.js`, `repertoire.js`, `variation.js`, `clock.js` (temps par coup), `card.js` (contenu de la carte à partager), `revision.js` (calendrier) |
 | Affichage partagé                          | `board.js`, `input.js`, `view.js`, `state.js`, `sound.js` (sons des coups)                                                                                                            |
-| Extérieur                                  | `chesscom.js` (parties), `engine.js` (Stockfish), `book.js` (ouvertures)                                                                                                              |
+| Extérieur                                  | `chesscom.js` et `lichess.js` (parties), `sites.js` (site choisi), `engine.js` (Stockfish), `book.js` (ouvertures)                                                                    |
 | Serveur                                    | `nginx/debrief.conf` ; `dev-server.mjs` l'imite en local                                                                                                                              |
 
 Toute règle de calcul va dans un module sans DOM, avec ses tests unitaires. `app.js` et `train.js` ne font qu'assembler.
@@ -33,11 +33,11 @@ Toute règle de calcul va dans un module sans DOM, avec ses tests unitaires. `ap
 ## Invariants
 
 1. **Aucune dépendance dans le navigateur, aucun build.** `public/` est servi tel quel. Les dépendances npm servent aux tests et au format.
-2. **Politique de sécurité stricte** (CSP dans `nginx/debrief.conf`) : ni style ou script dans le HTML, ni ressource d'un autre domaine. Utiliser `element.style` ou une classe.
+2. **Politique de sécurité stricte** (CSP dans `nginx/debrief.conf`) : ni style ou script dans le HTML, ni ressource d'un autre domaine. Seule exception : l'API de `https://lichess.org`. Utiliser `element.style` ou une classe.
 3. **`nginx/debrief.conf` n'est pas déployé automatiquement.** Un changement ici doit être signalé en tête de la pull request, avec les commandes à lancer sur le VPS. `/var/www/debrief` et `debrief.conf` gardent leur nom.
 4. **Pas de compte ni de données personnelles sur le serveur.** Tout reste dans le navigateur, sous les clés `patzer.*` de `localStorage`, via `store`. Changer le format d'une clé impose de relire l'ancien.
-5. **Textes venus de chess.com ou d'un PGN** : toujours `textContent`, jamais `innerHTML`.
-6. **API de chess.com** : seulement les deux adresses du relais, une demande à la fois.
+5. **Textes venus de chess.com, de Lichess ou d'un PGN** : toujours `textContent`, jamais `innerHTML`.
+6. **API de chess.com** : seulement les deux adresses du relais, une demande à la fois. **API de Lichess** : en direct depuis le navigateur, une demande à la fois tous onglets confondus, et une minute de pause après un 429.
 7. **`public/vendor/`** ne se modifie pas à la main. Toute nouveauté y est notée dans `THIRD_PARTY.md`, avec une licence compatible GPL-3.0.
 8. **Pas de vrai pseudo, d'adresse ou de secret** dans le code, les tests ou les captures. Utiliser `Testeur`.
 

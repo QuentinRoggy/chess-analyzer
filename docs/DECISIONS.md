@@ -57,3 +57,7 @@ Un manifeste et des icônes suffisent pour installer Patzer sur un téléphone. 
 ## 14. Des sons calculés, éteints au départ
 
 `sound.js` fabrique les trois sons : aucun fichier à charger, aucune licence à suivre. Le site reste silencieux tant que « Sons » n'est pas coché. L'audio n'est créé qu'après un geste, comme les navigateurs l'exigent. `drawBoard` est le seul point d'accroche des coups : un déplacement fait donc un son partout où il est animé.
+
+## 15. Lichess, en direct
+
+Lichess autorise les appels depuis une page web : pas de relais, qui mettrait tous les visiteurs sur la même limite. La politique de sécurité autorise donc `https://lichess.org`, et rien d'autre. Lichess refuse deux téléchargements simultanés : un verrou du navigateur (`navigator.locks`) les met en file, même entre deux onglets. Il envoie 25 parties par seconde : les réponses sont lues au fil de l'eau. Un seul site à la fois, sans mélange, car les classements ne sont pas sur la même échelle.

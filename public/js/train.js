@@ -1,7 +1,7 @@
 // Entraînement : jouer une position contre Stockfish, avec un avis après chaque coup.
 import { Chess } from '../vendor/chess-1.4.0.js';
 import { $, el, S, store } from './state.js';
-import { fetchMonth, fetchMonths } from './chesscom.js';
+import { site } from './sites.js';
 import { evaluateLive, stopLive } from './engine.js';
 import { judge, KIND, winning } from './judge.js';
 import { loadBook, opening } from './book.js';
@@ -645,11 +645,7 @@ async function loadGames() {
   };
   await read(local);
   try {
-    const months = (await fetchMonths(S.user)).slice(-6).reverse();
-    for (const m of months) {
-      if (count >= 300) break;
-      await read(await fetchMonth(S.user, m));
-    }
+    await site().recent(S.user, read, () => count >= 300);
   } catch {
     /* on garde ce qui a pu être lu */
   }

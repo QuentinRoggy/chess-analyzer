@@ -1,7 +1,8 @@
-// Point d'entrée : relie l'interface, les parties chess.com et Stockfish.
-import { $, el, S, store } from './state.js';
+// Point d'entrée : relie l'interface, les parties du joueur et Stockfish.
+import { $, el, S, savedUser, saveUser, store } from './state.js';
 import { fromPgn, parseMoves, splitPgn } from './pgn.js';
-import { apiGames, fetchMonth, fetchMonths } from './chesscom.js';
+import { apiGames } from './chesscom.js';
+import { site } from './sites.js';
 import { evaluate, stopEngines } from './engine.js';
 import { accuracy, estimateRating, judge, KIND, winning } from './judge.js';
 import { averageTime, hasteText, timeText } from './clock.js';
@@ -29,7 +30,7 @@ const EXAMPLE = fromPgn(`[White "Paul Morphy"]
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /* ---------- Accueil : ni pseudo ni partie importée ---------- */
-let welcome = !S.user && !store.get('imported', []).length;
+let welcome = !savedUser('chesscom') && !savedUser('lichess') && !store.get('imported', []).length;
 function closeWelcome() {
   welcome = false;
   document.body.classList.remove('welcome');
@@ -37,7 +38,7 @@ function closeWelcome() {
 const cleanName = text =>
   text
     .trim()
-    .replace(/^.*\/member\//, '')
+    .replace(/^.*\/(member|@)\//, '')
     .replace(/^@/, '');
 document.body.classList.toggle('welcome', welcome);
 $('hello').onsubmit = async e => {
@@ -57,7 +58,7 @@ $('hello').onsubmit = async e => {
     $('first').focus();
     return;
   }
-  store.set('user', user);
+  saveUser(user);
   $('user').value = user;
   document.body.classList.add('known');
 };
@@ -80,25 +81,29 @@ let loadId = 0;
 async function loadUser() {
   const id = ++loadId,
     user = S.user,
+    from = site(),
     fresh = [];
   note();
   S.archives = [];
   $('load').disabled = true;
   $('load').textContent = 'Chargement…';
   try {
-    const months = await fetchMonths(user);
-    for (let i = 0; i < 6 && months.length && fresh.length < 10; i++)
-      fresh.push(...(await fetchMonth(user, months.pop())));
+    const more = await from.first(user, fresh);
     if (id !== loadId) return;
-    S.archives = months;
+    S.archives = more;
     if (!fresh.length) note(`Aucune partie publique trouvée pour ${user}.`, importBtn());
   } catch (e) {
     if (id !== loadId) return;
-    if (e.status === 404) note(`Le joueur « ${user} » n'existe pas sur chess.com. Vérifie le pseudo.`);
-    else if (e.status === 429) note('Trop de demandes en peu de temps. Attends une minute, puis actualise.');
+    if (e.status === 404) note(`Le joueur « ${user} » n'existe pas sur ${from.name}. Vérifie le pseudo.`);
+    else if (e.status === 429)
+      note(
+        S.site === 'lichess'
+          ? 'Lichess demande une pause : trop de demandes en peu de temps. Attends une minute, puis réessaie.'
+          : 'Trop de demandes en peu de temps. Attends une minute, puis actualise.',
+      );
     else
       note(
-        `chess.com ne répond pas pour l'instant${e.status ? ` (erreur ${e.status})` : ''}. Réessaie plus tard, ou importe un PGN.`,
+        `${from.name} ne répond pas pour l'instant${e.status ? ` (erreur ${e.status})` : ''}. Réessaie plus tard, ou importe un PGN.`,
         importBtn(),
       );
   }
@@ -114,18 +119,24 @@ async function loadUser() {
 }
 async function loadOlder() {
   const b = $('older'),
+    from = site(),
     id = loadId;
   b.disabled = true;
   b.textContent = 'Chargement…';
   try {
-    const got = await fetchMonth(S.user, S.archives.at(-1));
+    const { games, more } = await from.next(S.user, S.archives);
     if (id === loadId) {
-      S.archives.pop();
-      addGames(got);
+      S.archives = more;
+      addGames(games);
     }
-    b.textContent = 'Charger un mois de plus';
-  } catch {
-    b.textContent = 'Échec du chargement. Réessayer';
+    b.textContent = site().older;
+  } catch (e) {
+    b.textContent =
+      id !== loadId
+        ? site().older
+        : S.site === 'lichess' && e.status === 429
+          ? 'Lichess demande une pause. Réessaie dans une minute'
+          : 'Échec du chargement. Réessayer';
   }
   b.disabled = false;
   fillList(true);
@@ -693,7 +704,10 @@ function select(g) {
   $('pickText').replaceChildren(...gameLabel(g));
   const a = $('link');
   a.hidden = !g.url;
-  if (g.url) a.href = g.url;
+  if (g.url) {
+    a.href = g.url;
+    a.textContent = g.url.startsWith('https://lichess.org/') ? 'Sur Lichess' : 'Sur chess.com';
+  }
   $('train').disabled = g.fens[0] !== START;
   drawPlayers();
   drawMoves();
@@ -722,9 +736,9 @@ function importText(text) {
     .replace(/\r/g, '')
     .trim();
   if (!text) throw new Error('Colle un PGN ou choisis un fichier.');
-  const link = /^https?:\/\/\S*chess\.com\/\S+$/.exec(text);
+  const link = /^https?:\/\/\S*(chess\.com|lichess\.org)\/\S+$/.exec(text);
   if (link) {
-    const id = /(\d{6,})/.exec(text)?.[1],
+    const id = /lichess\.org\/(\w{8})/.exec(text)?.[1] ?? /(\d{6,})/.exec(text)?.[1],
       g = id && S.games.find(x => x.url.includes(id));
     if (g) return select(g);
     throw new Error(
@@ -911,6 +925,39 @@ document.querySelectorAll('[name=lv]').forEach(r => {
   };
 });
 $('user').value = S.user;
+/** Met les textes et les deux sélecteurs (en-tête et accueil) au nom du site choisi. */
+function drawSite() {
+  $('site').value = S.site;
+  document.querySelectorAll('[name=site]').forEach(r => (r.checked = r.value === S.site));
+  $('user').placeholder = 'pseudo ' + site().name;
+  if (welcome) $('firstLabel').textContent = 'Ton pseudo ' + site().name;
+  $('older').textContent = site().older;
+}
+/** Change de site : chacun a son pseudo et sa liste, sans mélange. */
+function changeSite(id) {
+  if (S.busy) cancel();
+  loadId++; // la réponse de l'autre site, si elle arrive encore, est ignorée
+  S.site = id;
+  store.set('site', id);
+  S.user = savedUser(id);
+  S.archives = [];
+  drawSite();
+  note();
+  $('load').disabled = false;
+  $('load').textContent = 'Charger';
+  if (welcome) return;
+  S.games = [];
+  local();
+  fillList();
+  select(S.games[0]);
+  $('user').value = S.user;
+  document.body.classList.toggle('known', !!S.user);
+  if (S.user) loadUser();
+  else $('user').focus();
+}
+$('site').onchange = e => changeSite(e.target.value);
+document.querySelectorAll('[name=site]').forEach(r => (r.onchange = () => changeSite(r.value)));
+drawSite();
 const local = () => addGames([...store.get('imported', []).map(fromPgn), EXAMPLE]);
 $('who').onsubmit = e => {
   e.preventDefault();
@@ -919,7 +966,7 @@ $('who').onsubmit = e => {
   if (u !== S.user) {
     if (S.busy) cancel();
     S.user = u;
-    store.set('user', u);
+    saveUser(u);
     S.games = [];
     local();
   }

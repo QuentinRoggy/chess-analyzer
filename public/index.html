@@ -6,7 +6,7 @@
     <title>Patzer, l'autopsie de tes parties d'échecs</title>
     <meta
       name="description"
-      content="Retrouve tes parties chess.com, laisse Stockfish entourer tes gaffes en rouge et découvre ton grade de patzer. Gratuit, sans inscription."
+      content="Retrouve tes parties chess.com ou Lichess, laisse Stockfish entourer tes gaffes en rouge et découvre ton grade de patzer. Gratuit, sans inscription."
     />
     <!-- Code source : https://github.com/QuentinRoggy/chess-analyzer (GPL-3.0) -->
     <link rel="icon" href="icon.svg" />
@@ -37,6 +37,11 @@
           enterkeyhint="go"
           placeholder="pseudo chess.com"
         />
+        <label class="on" for="site">sur</label>
+        <select id="site">
+          <option value="chesscom">chess.com</option>
+          <option value="lichess">Lichess</option>
+        </select>
         <button class="quiet" id="load">Charger</button>
       </form>
     </header>
@@ -64,7 +69,7 @@
           <button class="quiet" id="older">Charger un mois de plus</button>
           <div class="account">
             <button class="quiet" id="reload">Actualiser</button>
-            <button class="quiet" id="rename">Changer de pseudo</button>
+            <button class="quiet" id="rename">Changer de pseudo ou de site</button>
           </div>
         </div>
       </div>
@@ -127,9 +132,14 @@
         <div id="say" aria-live="polite">
           <div class="hello">
             <h2>Tes parties d'échecs, corrigées au feutre rouge</h2>
-            <p>Stockfish relit tes parties chess.com, entoure tes gaffes et t'explique ce qu'il fallait jouer.</p>
+            <p>Stockfish relit tes parties, entoure tes gaffes et t'explique ce qu'il fallait jouer.</p>
             <form id="hello">
-              <label for="first">Ton pseudo chess.com</label>
+              <fieldset class="seg">
+                <legend>Tu joues sur</legend>
+                <label><input type="radio" name="site" value="chesscom" checked /><span>chess.com</span></label>
+                <label><input type="radio" name="site" value="lichess" /><span>Lichess</span></label>
+              </fieldset>
+              <label for="first" id="firstLabel">Ton pseudo chess.com</label>
               <div>
                 <input id="first" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" /><button
                   class="main"
@@ -140,7 +150,7 @@
               </div>
               <p class="ln">Gratuit, sans inscription.</p>
             </form>
-            <h3>Pas de compte chess.com ?</h3>
+            <h3>Pas de compte ?</h3>
             <p class="acts">
               <button id="example">Voir un exemple corrigé</button><button id="helloImport">Importer un PGN</button>
             </p>
@@ -225,11 +235,11 @@
     </dialog>
     <footer class="legal">
       <p>
-        L'analyse se fait dans ton navigateur. Seul le pseudo recherché passe par notre serveur, qui le transmet à
-        chess.com.
+        L'analyse se fait dans ton navigateur. Pour chess.com, le pseudo recherché passe par notre serveur, qui le
+        transmet. Pour Lichess, ton navigateur interroge directement lichess.org.
       </p>
       <p>
-        Site indépendant, non affilié à chess.com.
+        Site indépendant, non affilié à chess.com ni à Lichess.
         <a href="https://github.com/QuentinRoggy/chess-analyzer">Code source (GPL-3.0)</a>
       </p>
     </footer>

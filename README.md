@@ -2,11 +2,11 @@
 
 > **patzer**, n. m. : joueur d'échecs qui gaffe avec conviction.
 
-Analyse tes parties chess.com avec Stockfish, directement dans le navigateur : précision, niveau estimé, bilan des coups (brillants, théorie, erreurs, occasions manquées, gaffes…) et meilleur coup à chaque faute.
+Analyse tes parties chess.com ou Lichess avec Stockfish, directement dans le navigateur : précision, niveau estimé, bilan des coups (brillants, théorie, erreurs, occasions manquées, gaffes…) et meilleur coup à chaque faute.
 
 Un correcteur au feutre rouge commente les gaffes et décerne un grade de patzer. Les remarques sont dans `public/js/humour.js`, et chacun peut les désactiver.
 
-Site indépendant, non affilié à chess.com.
+Site indépendant, non affilié à chess.com ni à Lichess.
 
 ## Comment ça marche
 
@@ -17,7 +17,7 @@ interface + Stockfish  ──────►  fichiers de public/
 ```
 
 - **Pas d'étape de build** : `public/` est servi tel quel.
-- **Pas de backend** : nginx relaie seulement deux adresses de l'API. Le relais est nécessaire, car chess.com bloque les appels venant d'une page web.
+- **Pas de backend** : nginx relaie seulement deux adresses de l'API. Le relais est nécessaire, car chess.com bloque les appels venant d'une page web. Lichess les accepte : le navigateur l'interroge directement.
 - **L'analyse tourne chez le visiteur**, dans 1 à 4 Web Workers. Les résultats restent dans son navigateur.
 
 | Fichier                                                  | Rôle                                                             |
@@ -91,7 +91,7 @@ Configuration du VPS de production : compte SSH dédié `deploy-patzer`, clé li
 
 À la main (en secours) : `git pull && sudo rsync -r --delete public/ /var/www/debrief/`.
 
-La configuration nginx ne suit pas le déploiement. Si la tienne date d'avant l'installation sur téléphone, autorise le manifeste. Trouve d'abord le fichier du site (`sudo grep -rl "server_name patzer.fr" /etc/nginx`, avec ton domaine) : son nom et son dossier dépendent de ton installation. Sauvegarde-le hors de `/etc/nginx`, puis, dans la ligne `Content-Security-Policy`, remplace `connect-src 'self';` par `connect-src 'self'; manifest-src 'self';`. Termine par `sudo nginx -t && sudo systemctl reload nginx`.
+La configuration nginx ne suit pas le déploiement. Après une mise à jour, compare la ligne `Content-Security-Policy` de ton serveur à celle de `nginx/debrief.conf` : l'installation sur téléphone demande `manifest-src 'self'`, et Lichess demande `connect-src 'self' https://lichess.org`. Trouve d'abord le fichier du site (`sudo grep -rl "server_name patzer.fr" /etc/nginx`, avec ton domaine) : son nom et son dossier dépendent de ton installation. Sauvegarde-le hors de `/etc/nginx`, corrige la ligne, puis lance `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## Limites
 

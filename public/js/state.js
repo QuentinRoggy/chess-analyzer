@@ -38,8 +38,15 @@ export const store = {
     }
   },
 };
+/* Un pseudo par site. « user » reste celui de chess.com, comme avant l'arrivée de Lichess. */
+const USER = { chesscom: 'user', lichess: 'userLichess' };
+export const savedUser = site => store.get(USER[site], '');
+export const saveUser = user => store.set(USER[S.site], user);
+const startSite = store.get('site') === 'lichess' ? 'lichess' : 'chesscom';
+
 export const S = {
-  user: store.get('user', ''),
+  site: startSite,
+  user: savedUser(startSite),
   level: store.get('level', 'normal'),
   fr: store.get('fr', true),
   fun: store.get('fun', true),
