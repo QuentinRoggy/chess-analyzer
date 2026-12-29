@@ -659,7 +659,7 @@ main {
 .foot {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 8px;
   flex-wrap: wrap;
   color: var(--soft);
   font-size: 14px;
@@ -667,12 +667,13 @@ main {
 }
 .foot label {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   min-height: 40px;
   cursor: pointer;
 }
 .foot input {
+  margin: 0;
   width: 18px;
   height: 18px;
   accent-color: var(--blue);
@@ -1099,17 +1100,6 @@ textarea {
   background: #17204d;
   color: #fffdf3;
   font-weight: 700;
-  text-decoration: none;
-}
-#say .replay {
-  float: right;
-  min-height: 40px;
-  margin: 0 0 6px 10px;
-  padding: 0 14px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 16px;
   text-decoration: none;
 }
 #progress {
@@ -1813,22 +1803,18 @@ h1 .pen {
   }
 }
 
-/* Carte à partager */
-#tally #share {
-  width: auto;
-  min-height: 26px;
-  padding: 0;
-  font-size: 15px;
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (pointer: coarse) {
-  #tally #share {
-    min-height: 40px;
-    padding-right: 12px;
+/* Rejouer et partager : sous le grade. Sur ordinateur, le texte passe à côté, pour laisser sa place au tableau. */
+@media (min-width: 861px) {
+  #say {
+    display: flow-root;
+  }
+  #say .mine {
+    float: right;
+    margin: 4px 0 0 14px;
   }
 }
+
+/* Carte à partager */
 #card {
   width: min(440px, calc(100vw - 24px));
   padding: 20px;

@@ -232,6 +232,7 @@ export function initCard() {
   $('card').onclose = () => {
     current++;
     file = null;
+    $('share')?.focus({ preventScroll: true }); // Safari ne le fait pas seul après un clic
   };
   $('cardSend').onclick = async () => {
     if (!file) return;

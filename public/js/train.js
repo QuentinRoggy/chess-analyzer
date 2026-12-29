@@ -12,6 +12,7 @@ import { createRepertoire, inSlices, key, pickWeighted, pointsText, uciOf } from
 import { evalOf, moveNo, san } from './view.js';
 import { drawBoard, drawEval } from './board.js';
 import { initInput } from './input.js';
+import { faultSound, initSound } from './sound.js';
 import { extend, gameOver, newLine } from './variation.js';
 import { addFault, dueToday } from './revision.js';
 import { agenda, saveAgenda, showCount, today } from './agenda.js';
@@ -135,7 +136,7 @@ async function myMove(move, dragged) {
   T.source = '';
   T.hint = 0;
   v.arrow = null;
-  show(dragged ? undefined : { move: m });
+  show({ move: m, dragged });
   try {
     if (!(await assess(v, i - 1)) && !(await assess(v, i - 1))) return;
     if (run !== T.run || !(await assess(v, i)) || run !== T.run) return;
@@ -161,6 +162,7 @@ async function myMove(move, dragged) {
   };
   if (['err', 'blun', 'miss'].includes(v.marks[i].k)) {
     T.state = 'pause';
+    faultSound();
     const ucis = v.moves
       .slice(0, i - 1)
       .map(uciOf)
@@ -304,7 +306,7 @@ function movesFrom(sq) {
 function play(move, dragged) {
   if (T.phase === 'play') return myMove(move, dragged);
   const m = extend(S.vari, move.uci);
-  show(dragged ? undefined : { move: m });
+  show(m && { move: m, dragged });
 }
 function step(d) {
   const v = S.vari;
@@ -712,6 +714,7 @@ addEventListener('keydown', e => {
   }
 });
 initInput({ movesFrom, play });
+initSound();
 document.body.classList.toggle('serious', !S.fun);
 
 // Position envoyée par « S'entraîner d'ici ».

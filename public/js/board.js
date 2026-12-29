@@ -1,5 +1,6 @@
 // Échiquier, flèche du meilleur coup, jauge et noms des joueurs.
 import { Chess } from '../vendor/chess-1.4.0.js';
+import { moveSound } from './sound.js';
 import { $, el, S } from './state.js';
 import { centipawns, isFaultKind, KIND, winning } from './judge.js';
 import { position, san } from './view.js';
@@ -51,7 +52,9 @@ export function drawBoard(anim) {
     ps.find(s => s.dataset.sq === king)?.classList.add('fallen');
   }
   const mv = anim?.move;
-  if (mv && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  if (mv) moveSound(mv);
+  // Une pièce glissée est déjà à sa place : le son, sans l'animation.
+  if (mv && !anim.dragged && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
     const slide = (a, b) => {
       const p = ps.find(s => s.dataset.sq === b);
       if (!p) return;

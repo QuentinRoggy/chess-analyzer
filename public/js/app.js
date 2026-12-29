@@ -11,6 +11,7 @@ import { evalText, foe, isFault, isMine, line, lineText, meBlack, num, outcome, 
 import { drawBoard, drawPlayers } from './board.js';
 import { dropVariation, explore, goTo, leave, movesFrom, sayVariation, setHooks, tryMove } from './explore.js';
 import { initInput } from './input.js';
+import { initSound } from './sound.js';
 import { whyBad } from './explain.js';
 import { cardOf } from './card.js';
 import { initCard, openCard } from './share.js';
@@ -360,6 +361,24 @@ function remarkOf(i) {
   });
 }
 
+/** Sous le grade : rejouer ses fautes, s'il y en a, et partager. */
+function summaryActions(row) {
+  const g = S.game,
+    mistakes = ofGame(agenda(), g.id).length,
+    share = el('button', '', 'Partager ma partie');
+  if (mistakes) {
+    const b = el('button', 'main', mistakes > 1 ? `Rejouer mes ${mistakes} fautes` : 'Rejouer ma faute');
+    b.onclick = () => {
+      store.set('replay', g.id);
+      location.href = 'revision/#partie';
+    };
+    row.append(b);
+  }
+  share.id = 'share';
+  share.onclick = shareGame;
+  row.append(share);
+}
+
 function say() {
   const box = $('say'),
     i = S.ply,
@@ -378,15 +397,6 @@ function say() {
       o = outcome(g),
       h = { w: 'Tu as gagné', l: 'Tu as perdu', d: 'Partie nulle', x: 'Partie importée' }[o];
     box.append(el('h2', '', mineGame ? `${h} contre ${foe(g).name}` : `${g.white.name} contre ${g.black.name}`));
-    const mistakes = mineGame && !S.busy && S.marks.length ? ofGame(agenda(), g.id).length : 0;
-    if (mistakes) {
-      const b = el('button', 'replay', mistakes > 1 ? `Rejouer mes ${mistakes} fautes` : 'Rejouer ma faute');
-      b.onclick = () => {
-        store.set('replay', g.id);
-        location.href = 'revision/#partie';
-      };
-      box.prepend(b);
-    }
     if (S.busy)
       p(
         S.fun
@@ -403,6 +413,7 @@ function say() {
         const e = p('', 'pen grade');
         e.append(el('b', '', rank[0]), ' ' + rank[1]);
       }
+      if (mineGame) summaryActions(p('', 'acts mine'));
       const turn = S.marks.reduce((b, m, j) => (isFault(j) && m.loss > (S.marks[b]?.loss ?? 0) ? j : b), 0);
       if (!turn) p("Aucune faute notable, d'un côté comme de l'autre.");
       else {
@@ -542,7 +553,6 @@ function drawReport() {
       icon.append(i);
       return row(plural, [cells[0], icon, cells[1]]);
     });
-  $('share').hidden = !isMine(g);
   $('nameW').textContent = g.white.name;
   $('nameB').textContent = g.black.name;
   $('tally').tBodies[0].replaceChildren(
@@ -788,11 +798,11 @@ addEventListener('drop', e => {
 
 /* ---------- Partage ---------- */
 initCard();
-$('share').onclick = () => {
+function shareGame() {
   const { game, marks, evals, fun } = S,
     color = meBlack(game) ? 'b' : 'w';
   openCard(named => cardOf({ game, marks, evals, color, named, fun, title: titleOf, remark: remarkOf }));
-};
+}
 
 /* ---------- Commandes ---------- */
 function command(a) {
@@ -827,6 +837,7 @@ document.querySelector('.nav').onclick = e => {
 $('scrub').oninput = e => go(+e.target.value);
 setHooks({ say, go });
 initInput({ movesFrom, play: tryMove });
+initSound();
 addEventListener('keydown', e => {
   if (
     e.ctrlKey ||

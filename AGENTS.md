@@ -24,7 +24,7 @@ npm run check                     # format, lint, tests unitaires, tests de navi
 | Page « Entraînement »                      | `public/entrainement/index.html`, `public/js/train.js`                                                                                                                                |
 | Page « Révision »                          | `public/revision/index.html`, `public/js/review.js`, `agenda.js` (enregistrement, nombre du menu)                                                                                     |
 | Logique sans DOM, testée dans `test/unit/` | `pgn.js`, `judge.js`, `explain.js`, `humour.js`, `repertoire.js`, `variation.js`, `clock.js` (temps par coup), `card.js` (contenu de la carte à partager), `revision.js` (calendrier) |
-| Affichage partagé                          | `board.js`, `input.js`, `view.js`, `state.js`                                                                                                                                         |
+| Affichage partagé                          | `board.js`, `input.js`, `view.js`, `state.js`, `sound.js` (sons des coups)                                                                                                            |
 | Extérieur                                  | `chesscom.js` (parties), `engine.js` (Stockfish), `book.js` (ouvertures)                                                                                                              |
 | Serveur                                    | `nginx/debrief.conf` ; `dev-server.mjs` l'imite en local                                                                                                                              |
 
