@@ -55,7 +55,12 @@ export function parseMoves(pgn, max = Infinity) {
   return {
     moves,
     fens,
-    times: moveTimes(header(pgn, 'TimeControl'), clocks, moves.length),
+    times: moveTimes(
+      header(pgn, 'TimeControl'),
+      clocks,
+      moves.length,
+      /^https:\/\/lichess\.org\//.test(header(pgn, 'Site')),
+    ),
     over: c.isCheckmate() ? 'mate' : c.isStalemate() || c.isInsufficientMaterial() ? 'draw' : null,
   };
 }

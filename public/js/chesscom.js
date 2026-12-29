@@ -30,8 +30,35 @@ function fromApi(g) {
 }
 export const apiGames = json => (json.games || []).filter(g => g.rules === 'chess' && g.pgn).map(fromApi);
 /** Mois disponibles, du plus ancien au plus récent, au format « 2026/12 ». */
-export async function fetchMonths(user) {
+async function fetchMonths(user) {
   const { archives = [] } = await getJson(base(user) + 'archives');
   return archives.map(u => u.slice(-7)).filter(m => /^\d{4}\/\d{2}$/.test(m));
 }
-export const fetchMonth = async (user, month) => apiGames(await getJson(base(user) + month));
+const fetchMonth = async (user, month) => apiGames(await getJson(base(user) + month));
+
+/*
+ * Fonctions communes à chaque site (voir sites.js) :
+ * - first(pseudo, parties) ajoute les parties récentes à la liste et renvoie de quoi lire la suite ;
+ * - next(pseudo, suite) renvoie les parties suivantes et la nouvelle suite ;
+ * - recent(pseudo, lire, assez) confie à `lire` les parties de l'entraînement, jusqu'à en avoir assez.
+ */
+export const chesscom = {
+  name: 'chess.com',
+  older: 'Charger un mois de plus',
+  async first(user, games) {
+    const months = await fetchMonths(user);
+    for (let i = 0; i < 6 && months.length && games.length < 10; i++)
+      games.push(...(await fetchMonth(user, months.pop())));
+    return months;
+  },
+  async next(user, months) {
+    return { games: await fetchMonth(user, months.at(-1)), more: months.slice(0, -1) };
+  },
+  async recent(user, read, enough) {
+    const months = (await fetchMonths(user)).slice(-6).reverse();
+    for (const m of months) {
+      if (enough()) break;
+      await read(await fetchMonth(user, m));
+    }
+  },
+};

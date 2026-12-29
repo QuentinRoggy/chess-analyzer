@@ -11,13 +11,14 @@ export function readClock(comment) {
  * `control` : en-tête TimeControl, « 180 » ou « 180+2 ». Le différé (« 1/86400 ») et les
  * cadences à plusieurs périodes ne donnent aucun temps.
  * `clocks[i]` : horloge du joueur après le coup i, incrément compris.
+ * `untimed` : le premier coup de chacun n'est pas chronométré, comme sur Lichess.
  */
-export function moveTimes(control, clocks, count) {
+export function moveTimes(control, clocks, count, untimed = false) {
   const m = /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(control);
   return Array.from({ length: count }, (_, i) => {
     const before = i < 2 ? m && m[1] * 1000 : clocks[i - 2],
       after = clocks[i];
-    if (!m || before == null || after == null) return null;
+    if (!m || (untimed && i < 2) || before == null || after == null) return null;
     const t = before - after + Math.round((m[2] || 0) * 1000);
     return t < 0 ? null : t;
   });
